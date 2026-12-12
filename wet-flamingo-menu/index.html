@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wet Flamingo · La Goulette — Menu</title>
+<meta name="description" content="Le menu du Wet Flamingo, bar à cocktails & tapas avec vue sur mer à La Goulette.">
+<meta name="theme-color" content="#0b0f24">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yellowtail&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Sunset over the Gulf of Tunis -->
+  <div class="sky" aria-hidden="true">
+    <div class="stars"></div>
+    <div class="sun"></div>
+    <div class="sea">
+      <svg class="wave w1" viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0 20 Q 75 0 150 20 T 300 20 T 450 20 T 600 20 T 750 20 T 900 20 T 1050 20 T 1200 20 V40 H0Z"/></svg>
+      <svg class="wave w2" viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0 20 Q 75 0 150 20 T 300 20 T 450 20 T 600 20 T 750 20 T 900 20 T 1050 20 T 1200 20 V40 H0Z"/></svg>
+      <svg class="wave w3" viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0 20 Q 75 0 150 20 T 300 20 T 450 20 T 600 20 T 750 20 T 900 20 T 1050 20 T 1200 20 V40 H0Z"/></svg>
+    </div>
+  </div>
+
+  <header class="brand">
+    <!-- Drop the real logo at assets/logo.png and it replaces the neon text automatically -->
+    <img class="logo-img" src="assets/logo.png" alt="Wet Flamingo"
+         onload="document.body.classList.add('has-logo')" onerror="this.remove()">
+    <h1 class="neon" data-text="Wet Flamingo">Wet <span class="flick">F</span>lamingo</h1>
+    <p class="tagline">Cocktails · Tapas · Sushi <i></i> La Goulette, vue sur mer</p>
+  </header>
+
+  <main class="layout">
+    <section class="stage" id="stage" aria-label="Aperçu 3D du plat sélectionné">
+      <canvas id="gl"></canvas>
+      <svg id="leaders" aria-hidden="true"></svg>
+      <div id="labels"></div>
+      <div class="loader" id="loader"><span></span>Le bar se prépare…</div>
+      <div class="info" id="info" aria-live="polite">
+        <span class="info-cat"></span>
+        <h2 class="info-name"></h2>
+        <p class="info-desc"></p>
+        <div class="info-row"><span class="info-price"></span><span class="info-tags"></span></div>
+      </div>
+      <div class="hint" aria-hidden="true">Glissez pour tourner ↻</div>
+    </section>
+
+    <aside class="menu">
+      <nav class="cats" id="cats" role="tablist" aria-label="Catégories"></nav>
+      <ul class="items" id="items"></ul>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <span>Av. de la République, La Goulette</span>
+    <span>Tous les jours dès 16h</span>
+    <a href="tel:+21631151657">+216 31 151 657</a>
+    <a href="https://www.facebook.com/wetflamingo" target="_blank" rel="noopener">Facebook</a>
+    <small>Prix en dinars tunisiens (DT). L'abus d'alcool est dangereux pour la santé.</small>
+  </footer>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
