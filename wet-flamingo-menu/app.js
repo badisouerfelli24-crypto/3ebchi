@@ -16,195 +16,317 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const CATEGORIES = [
   { id: 'cocktails', name: 'Cocktails' },
   { id: 'shots',     name: 'Shots' },
-  { id: 'bieres',    name: 'Bières & vins' },
-  { id: 'sushi',     name: 'Sushi' },
+  { id: 'bieres',    name: 'Bières' },
+  { id: 'vins',      name: 'Vins' },
+  { id: 'spirits',   name: 'Spirits' },
+  { id: 'bouteilles',name: 'Bouteilles' },
+  { id: 'softs',     name: 'Softs' },
+  { id: 'sushis',    name: 'Sushis' },
   { id: 'pizzas',    name: 'Pizzas' },
+  { id: 'tacos',     name: 'Tacos & co' },
   { id: 'tapas',     name: 'Tapas' },
+  { id: 'chef',      name: "Chef's show-offs" },
+  { id: 'desserts',  name: 'Desserts' },
 ];
+
+/* Prices and names come from the bar's own menu (Facebook posts).
+ * Descriptions only say what the menu says, or what the dish is by definition. */
+const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const HH = p => `Happy hour : ${p} DT`;
+
+// ---------- families ----------
+const WINE = {
+  rouge: { group: 'Rouges', tint: 0x1c2a14, liquid: [0x3d0614, 0x6e1029], label: 'Vin rouge', s: 'Servi chambré' },
+  blanc: { group: 'Blancs', tint: 0x6b7a3a, liquid: [0xe8d77a, 0xf6eaa8], label: 'Vin blanc', s: 'Servi frais' },
+  rose:  { group: 'Rosés',  tint: 0xf1c8c4, liquid: [0xf08a8a, 0xffc2b8], label: 'Vin rosé', s: 'Servi frais' },
+};
+const wine = (col, name, price) => { const w = WINE[col]; return {
+  id: slug(`vin-${col}-${name}`), cat: 'vins', group: w.group, name, price,
+  desc: `${w.label}, à la bouteille.`,
+  model: 'bottle', opts: { shape: 'wine', tint: w.tint, clear: col === 'rose', liquid: w.liquid, glass: 'wine', fill: .42 },
+  notes: [
+    { part: 'bottle', t: 'La bouteille', s: 'Prix à la bouteille' },
+    { part: 'liquidTop', t: w.label, s: w.s },
+    { part: 'glass', t: 'Verre à pied' },
+  ] }; };
+
+const SPIRIT = {
+  vodka:   { liquid: [0xa9c6d0, 0xd6e8ee], ice: 4, glass: 'rocks', label: 'Vodka' },
+  whisky:  { liquid: [0x8a4510, 0xc77a2a], ice: 3, glass: 'rocks', label: 'Whisky' },
+  honey:   { liquid: [0xb06a12, 0xe0a33a], ice: 3, glass: 'rocks', label: 'Whisky au miel' },
+  gin:     { liquid: [0xa9c6d0, 0xd6e8ee], ice: 4, glass: 'rocks', label: 'Gin', garnish: ['lime'] },
+  rosso:   { liquid: [0x5a0a12, 0x9a1f26], ice: 3, glass: 'rocks', label: 'Vermouth rouge', garnish: ['orangeIn'] },
+  bianco:  { liquid: [0xe6dca0, 0xf4eecb], ice: 3, glass: 'rocks', label: 'Vermouth blanc', garnish: ['lime'] },
+  pastis:  { liquid: [0xe9dc8a, 0xf5edc0], ice: 3, glass: 'highball', label: 'Pastis', s: "Allongé d'eau fraîche" },
+  limoncello: { liquid: [0xf2df3a, 0xfff07a], glass: 'shot', label: 'Limoncello', s: 'Servi glacé' },
+  menthe:  { liquid: [0x0f8a3a, 0x3fd06a], ice: 4, glass: 'rocks', label: 'Crème de menthe' },
+  baileys: { liquid: [0xb58a5e, 0xe8d2b0], ice: 3, glass: 'rocks', label: 'Crème de whisky' },
+};
+const spirit = (group, kind, name, price) => { const s = SPIRIT[kind]; return {
+  id: slug('spirit-' + name), cat: 'spirits', group, name, price,
+  desc: `${s.label}, au verre.`,
+  model: 'cocktail', opts: { glass: s.glass, liquid: s.liquid, fill: s.glass === 'highball' ? .62 : s.glass === 'shot' ? .8 : .48, ice: s.ice, garnish: s.garnish },
+  notes: [
+    { part: 'liquidTop', t: name, s: s.s || s.label },
+    ...(s.ice ? [{ part: 'ice', t: 'Sur glace' }] : []),
+    ...(s.garnish ? [{ part: s.garnish[0] === 'orangeIn' ? 'orange' : 'lime', t: s.garnish[0] === 'orangeIn' ? "Rondelle d'orange" : 'Citron vert' }] : []),
+    { part: 'glass', t: s.glass === 'shot' ? 'Petit verre' : s.glass === 'highball' ? 'Verre long' : 'Verre bas' },
+  ] }; };
+
+const BTL = {
+  vodka:  { shape: 'spirit', liquid: 0xbcd6de, label: 'Vodka' },
+  whisky: { shape: 'spirit', liquid: 0xa65a16, label: 'Whisky' },
+  square: { shape: 'square', liquid: 0x9a4c10, label: 'Whiskey' },
+  honey:  { shape: 'square', liquid: 0xc98220, label: 'Whiskey au miel' },
+};
+const bottleService = (kind, name, p50, p1l) => { const b = BTL[kind]; return {
+  id: slug('btl-' + name), cat: 'bouteilles', name, price: p50, prices: [[p50, '50 cl'], [p1l, '1 L']],
+  desc: `${b.label} à la bouteille, en 50 cl ou en 1 litre.`,
+  model: 'bottle', opts: { shape: b.shape, liquid: [b.liquid, b.liquid], glass: 'rocks', fill: .4, ice: 2, bucket: true },
+  notes: [
+    { part: 'bottle', t: name, s: '50 cl ou 1 litre' },
+    { part: 'bucket', t: 'Seau à glace' },
+    { part: 'glass', t: 'Verre bas', s: 'Sur glace' },
+  ] }; };
+
+const BEER = { celtia: 0x6a3a12, becks: 0x1f5a2a, heineken: 0x1f6a30, amstel: 0x6a3a12 };
+const beerBottle = (name, key) => ({
+  id: slug('biere-' + name), cat: 'bieres', group: 'En bouteille', name, price: 8, tags: [HH(6)],
+  desc: 'Bière blonde en bouteille, servie fraîche.',
+  model: 'bottle', opts: { shape: 'beer', tint: BEER[key], liquid: [0xc06a0c, 0xf0b032], glass: 'pint', fill: .78, foam: true },
+  notes: [
+    { part: 'bottle', t: name, s: 'En bouteille' },
+    { part: 'foamhead', t: 'Col de mousse' },
+    { part: 'liquidTop', t: 'Blonde', s: 'Bien fraîche' },
+  ] });
+
+const draft = (size, price, glass, scale) => ({
+  id: slug('celtia-' + size), cat: 'bieres', group: 'Pression', name: `Celtia ${size}`, price,
+  desc: `Celtia à la pression, ${size}.`,
+  model: 'cocktail', opts: { glass, scale, handle: glass === 'mug', liquid: [0xc06a0c, 0xf0b032], fill: .8, garnish: ['foamhead', 'bubbles'] },
+  notes: [
+    { part: 'foamhead', t: 'Col de mousse' },
+    { part: 'liquidTop', t: 'Celtia pression', s: size },
+    { part: 'bubbles', t: 'Fines bulles' },
+    { part: 'glass', t: glass === 'mug' ? 'La chope' : 'Le verre' },
+  ] });
+
+const ROLL_FILL = { saumon: 'Saumon', crevettes: 'Crevettes', poulet: 'Poulet' };
+const roll = (style, fill, price, n) => {
+  const group = { maki: 'Makis', california: 'California rolls', crunchy: 'Crunchys' }[style];
+  const name = { maki: `Maki ${fill}`, california: `California ${fill}`, crunchy: `Crunchy ${fill}` }[style];
+  const notes = {
+    maki: [{ part: 'nori', t: 'Feuille de nori' }, { part: 'rice', t: 'Riz vinaigré' }, { part: 'filling', t: ROLL_FILL[fill] }],
+    california: [{ part: 'rice', t: 'Riz à l’extérieur', s: 'Roulé au sésame' }, { part: 'nori', t: 'Nori à l’intérieur' }, { part: 'filling', t: ROLL_FILL[fill] }],
+    crunchy: [{ part: 'crunch', t: 'Panure croustillante' }, { part: 'filling', t: ROLL_FILL[fill] }, { part: 'mayo', t: 'Sauce', s: 'Une touche par pièce' }],
+  }[style];
+  return { id: slug(`${style}-${fill}`), cat: 'sushis', group, name, price, tags: [`${n} pièces`],
+    desc: { maki: `${n} makis au ${fill === 'crevettes' ? 'crevettes' : 'saumon'}, roulés dans la feuille de nori.`,
+            california: `${n} california rolls ${fill === 'crevettes' ? 'aux crevettes' : 'au saumon'}, le riz à l’extérieur.`,
+            crunchy: `${n} rolls panés et frits, ${fill === 'poulet' ? 'au poulet' : fill === 'saumon' ? 'au saumon' : 'aux crevettes'}.` }[style]
+      .replace('au crevettes', 'aux crevettes'),
+    model: 'rolls', opts: { style, fill, n },
+    notes: [...notes, { part: 'plate', t: `${n} pièces` }] };
+};
+
+const pizza = (name, price, desc, opts, notes) => ({ id: slug('pizza-' + name), cat: 'pizzas', name, price, desc, model: 'pizza', opts,
+  notes: [...notes, { part: 'crust', t: 'Pâte maison', s: 'Bords dorés' }, { part: 'slice', t: 'Coupée en 8' }] });
+
+const dish = (cat, group, name, price, kind, desc, notes, tags = []) => ({ id: slug(`${cat}-${name}`), cat, group, name, price, tags, desc, model: 'dish', opts: { kind }, notes });
 
 const MENU = [
   // ---------- Cocktails ----------
-  { id: 'wet-flamingo', cat: 'cocktails', name: 'Wet Flamingo', price: 28, tags: ['Signature'],
-    desc: "Le cocktail maison : rhum ambré, passion et ananas, avec une grenadine qui descend comme un coucher de soleil sur La Goulette.",
-    model: 'cocktail', opts: { glass: 'hurricane', liquid: [0xe8103f, 0xff9a2e], fill: .86, ice: 4, garnish: ['straw', 'pineapple', 'cherry', 'umbrella'] },
-    notes: [
-      { part: 'umbrella', t: 'Ombrelle', s: 'La touche flamingo' },
-      { part: 'pineapple', t: 'Ananas frais', s: 'Sur le bord du verre' },
-      { part: 'cherry', t: 'Cerise amarena' },
-      { part: 'liquidTop', t: 'Rhum ambré & passion', s: 'Shaké sur glace' },
-      { part: 'liquid', t: 'Grenadine', s: 'Le dégradé sunset' },
-      { part: 'ice', t: 'Glace', s: 'Bien frappé' },
-    ] },
-  { id: 'negroni', cat: 'cocktails', name: 'Negroni', price: 24, tags: ['Classique'],
-    desc: "Gin, bitter italien et vermouth rouge, servi sur un gros glaçon avec une rondelle d'orange.",
+  { id: 'margarita', cat: 'cocktails', group: 'Cocktails', name: 'Margarita', price: 20,
+    desc: 'Tequila, liqueur d’orange et citron vert, servie dans un verre givré au sel.',
+    model: 'cocktail', opts: { glass: 'coupe', liquid: [0xc9dc6a, 0xeef5b8], fill: .86, garnish: ['saltRim', 'lime'] },
+    notes: [{ part: 'salt', t: 'Bord givré au sel' }, { part: 'lime', t: 'Citron vert' }, { part: 'liquidTop', t: 'Tequila & orange', s: 'Shakée' }, { part: 'glass', t: 'Coupe' }] },
+  { id: 'basil-smash', cat: 'cocktails', group: 'Cocktails', name: 'Basil Smash', price: 20,
+    desc: 'Gin, basilic frais écrasé, citron et sucre, sur glace.',
+    model: 'cocktail', opts: { glass: 'rocks', liquid: [0x86b83a, 0xcbe68a], fill: .76, ice: 4, garnish: ['basil'] },
+    notes: [{ part: 'basil', t: 'Basilic frais', s: 'Écrasé minute' }, { part: 'liquidTop', t: 'Gin & citron' }, { part: 'ice', t: 'Glace' }, { part: 'glass', t: 'Verre bas' }] },
+  { id: 'whisky-sour', cat: 'cocktails', group: 'Cocktails', name: 'Whisky Sour', price: 20,
+    desc: 'Whisky, jus de citron et sucre, shakés jusqu’à la mousse.',
+    model: 'cocktail', opts: { glass: 'rocks', liquid: [0xb06a1c, 0xe3a64e], fill: .62, bigIce: true, garnish: ['foamWhite', 'cherry'] },
+    notes: [{ part: 'foam', t: 'Mousse soyeuse' }, { part: 'cherry', t: 'Cerise' }, { part: 'liquid', t: 'Whisky & citron' }, { part: 'ice', t: 'Gros glaçon' }] },
+  { id: 'negroni', cat: 'cocktails', group: 'Cocktails', name: 'Negroni', price: 20,
+    desc: "Gin, bitter et vermouth rouge à parts égales, sur glace avec une rondelle d'orange.",
     model: 'cocktail', opts: { glass: 'rocks', liquid: [0x8e0a14, 0xd2361c], fill: .72, bigIce: true, garnish: ['orangeIn'] },
-    notes: [
-      { part: 'orange', t: "Rondelle d'orange", s: 'Zeste exprimé' },
-      { part: 'liquidTop', t: 'Gin, bitter, vermouth', s: 'À parts égales' },
-      { part: 'ice', t: 'Gros glaçon', s: 'Fond lentement' },
-      { part: 'glass', t: 'Verre old fashioned' },
-    ] },
-  { id: 'mojito', cat: 'cocktails', name: 'Mojito', price: 22, tags: [],
-    desc: "Rhum blanc, menthe fraîche pilée, citron vert, sucre de canne et eau gazeuse.",
-    model: 'cocktail', opts: { glass: 'highball', liquid: [0xb9d98a, 0xe6f6c8], fill: .84, ice: 6, garnish: ['straw', 'mint', 'lime', 'bubbles'] },
-    notes: [
-      { part: 'mint', t: 'Menthe fraîche', s: 'Pilée minute' },
-      { part: 'lime', t: 'Citron vert' },
-      { part: 'liquidTop', t: 'Rhum blanc', s: 'Sucre de canne' },
-      { part: 'bubbles', t: 'Eau gazeuse' },
-      { part: 'ice', t: 'Glaçons' },
-    ] },
-  { id: 'espresso-martini', cat: 'cocktails', name: 'Espresso Martini', price: 25, tags: [],
-    desc: "Vodka, liqueur de café et un espresso tout juste extrait, shakés jusqu'à la mousse.",
-    model: 'cocktail', opts: { glass: 'martini', liquid: [0x1c0d06, 0x3a1c0e], fill: .84, garnish: ['foam', 'beans'] },
-    notes: [
-      { part: 'beans', t: '3 grains de café' },
-      { part: 'foam', t: 'Mousse crémeuse', s: 'Née du shaker' },
-      { part: 'liquid', t: 'Vodka & espresso', s: 'Liqueur de café' },
-      { part: 'glass', t: 'Verre à martini', s: 'Glacé' },
-    ] },
-  { id: 'spritz', cat: 'cocktails', name: 'Spritz', price: 24, tags: [],
-    desc: "Apéritif à l'orange amère, prosecco et eau gazeuse, sur glace avec une rondelle d'orange.",
-    model: 'cocktail', opts: { glass: 'wine', liquid: [0xff4a12, 0xff8f3d], fill: .78, ice: 3, garnish: ['orange', 'straw', 'bubbles'] },
-    notes: [
-      { part: 'orange', t: "Rondelle d'orange" },
-      { part: 'liquidTop', t: 'Prosecco', s: '& eau gazeuse' },
-      { part: 'liquid', t: 'Apéritif orange amère' },
-      { part: 'ice', t: 'Glaçons' },
-    ] },
-  { id: 'virgin-flamingo', cat: 'cocktails', name: 'Virgin Flamingo', price: 16, tags: ['Sans alcool'],
-    desc: "Fraises mixées, citron vert, sirop maison et eau pétillante. Tout le rose, zéro alcool.",
-    model: 'cocktail', opts: { glass: 'highball', liquid: [0xe8174f, 0xff9fbe], fill: .84, ice: 5, garnish: ['straw', 'strawberry', 'lime', 'bubbles'] },
-    notes: [
-      { part: 'strawberry', t: 'Fraise fraîche' },
-      { part: 'lime', t: 'Citron vert' },
-      { part: 'liquid', t: 'Fraises mixées', s: 'Sirop maison' },
-      { part: 'bubbles', t: 'Eau pétillante' },
-    ] },
+    notes: [{ part: 'orange', t: "Rondelle d'orange" }, { part: 'liquidTop', t: 'Gin, bitter, vermouth', s: 'À parts égales' }, { part: 'ice', t: 'Gros glaçon' }, { part: 'glass', t: 'Verre bas' }] },
+  { id: 'special-mix', cat: 'cocktails', group: 'Make your own drink', name: 'Special Mix', price: 24, tags: [HH(19)],
+    desc: 'Choisissez le profil : sucré (floral, fruité ou onctueux) ou acide (floral ou fruité), puis fruit rouge ou exotique. Le barman fait le reste.',
+    model: 'cocktail', opts: { glass: 'highball', liquid: [0xc8103f, 0xff8fb0], fill: .84, ice: 5, garnish: ['straw', 'strawberry', 'lime'] },
+    notes: [{ part: 'strawberry', t: 'Fruit rouge', s: 'ou exotique' }, { part: 'liquidTop', t: 'Sucré ou acide', s: 'Vous choisissez' }, { part: 'liquid', t: 'Floral, fruité', s: 'ou onctueux' }, { part: 'ice', t: 'Glace' }] },
+  { id: 'top-shelf-mix', cat: 'cocktails', group: 'Make your own drink', name: 'Top Shelf Mix', price: 30, tags: [HH(25)],
+    desc: 'Le même principe avec les alcools du haut de l’étagère : sucré ou acide, floral ou fruité, fruit rouge ou exotique.',
+    model: 'cocktail', opts: { glass: 'hurricane', liquid: [0xe8501f, 0xffc23d], fill: .86, ice: 4, garnish: ['straw', 'pineapple', 'cherry'] },
+    notes: [{ part: 'pineapple', t: 'Exotique', s: 'ou fruit rouge' }, { part: 'liquidTop', t: 'Alcools premium' }, { part: 'liquid', t: 'Sucré ou acide', s: 'Vous choisissez' }, { part: 'cherry', t: 'La cerise' }] },
 
   // ---------- Shots ----------
-  { id: 'shot-layered', cat: 'shots', name: 'Shot bleu & rouge', price: 10, tags: ['Du comptoir'],
-    desc: "Le shot en couches du barman : un fond rouge, une couche bleue versée sur la cuillère. On ne mélange pas.",
+  { id: 'shot-tequila', cat: 'shots', name: 'Tequila', price: 10, desc: 'Le shot de tequila, avec sel et citron vert.',
+    model: 'shot', opts: { liquid: [0xd6cba0, 0xeee6c6], extras: ['salt', 'lime'] },
+    notes: [{ part: 'liquidTop', t: 'Tequila' }, { part: 'salt', t: 'Sel' }, { part: 'lime', t: 'Citron vert' }, { part: 'glass', t: 'Verre à shot' }] },
+  { id: 'shot-vodka', cat: 'shots', name: 'Vodka', price: 10, desc: 'Le shot de vodka, bien frappé.',
+    model: 'shot', opts: { liquid: [0xa9c6d0, 0xd6e8ee], frost: true },
+    notes: [{ part: 'liquidTop', t: 'Vodka', s: 'Servie glacée' }, { part: 'glass', t: 'Verre à shot', s: 'Givré' }, { part: 'mat', t: 'Cul sec !' }] },
+  { id: 'shot-sambucca', cat: 'shots', name: 'Sambucca', price: 10, desc: 'Le shot de sambuca, l’anisé italien, avec ses grains de café.',
+    model: 'shot', opts: { liquid: [0xa9c6d0, 0xd6e8ee], extras: ['beans'] },
+    notes: [{ part: 'beans', t: 'Grains de café' }, { part: 'liquidTop', t: 'Sambuca', s: 'Anisée' }, { part: 'glass', t: 'Verre à shot' }] },
+  { id: 'shot-layered', cat: 'shots', name: 'Layered', price: 14, desc: 'Le shot en couches du barman : on superpose, on ne mélange pas.',
     model: 'layeredShot', opts: {},
-    notes: [
-      { part: 'blue', t: 'Couche bleue', s: 'Versée sur la cuillère' },
-      { part: 'red', t: 'Fond rouge', s: 'Le plus dense, en bas' },
-      { part: 'glass', t: 'Verre à shot', s: 'Cul sec !' },
-    ] },
-  { id: 'duo-shots', cat: 'shots', name: 'Duo de shots maison', price: 12, tags: ['Local'],
-    desc: "Deux shots locaux aux arômes floraux : l'un laiteux, l'autre souligné d'un fin trait de lait concentré.",
-    model: 'shots', opts: {},
-    notes: [
-      { part: 'shot1', t: 'Shot laiteux', s: 'Arômes floraux', side: 'l' },
-      { part: 'line', t: 'Trait de lait concentré', side: 'r' },
-      { part: 'shot2', t: 'Shot rosé', s: 'Note de rose', side: 'r' },
-      { part: 'tray', t: 'Servis en duo', side: 'l' },
-    ] },
+    notes: [{ part: 'blue', t: 'Couche du dessus', s: 'Versée sur la cuillère' }, { part: 'red', t: 'Couche du fond', s: 'La plus dense' }, { part: 'glass', t: 'Verre à shot' }] },
+  { id: 'shot-big', cat: 'shots', name: 'Big Shot', price: 16, desc: 'Le grand format du shot.',
+    model: 'shot', opts: { liquid: [0xa8501a, 0xe08a3a], big: true },
+    notes: [{ part: 'liquidTop', t: 'Double dose' }, { part: 'glass', t: 'Grand verre à shot' }, { part: 'mat', t: 'Pour les braves' }] },
 
-  // ---------- Bières & vins ----------
-  { id: 'pression', cat: 'bieres', name: 'Bière pression', price: 9, tags: [],
-    desc: "Blonde à la pression, servie bien fraîche avec un beau col de mousse.",
-    model: 'cocktail', opts: { glass: 'pint', liquid: [0xc06a0c, 0xf0b032], fill: .8, garnish: ['foamhead', 'bubbles'] },
-    notes: [
-      { part: 'foamhead', t: 'Col de mousse', s: 'Deux doigts, pas plus' },
-      { part: 'liquidTop', t: 'Blonde pression', s: 'Servie fraîche' },
-      { part: 'bubbles', t: 'Fines bulles' },
-      { part: 'glass', t: 'Pinte' },
-    ] },
-  { id: 'vin-rouge', cat: 'bieres', name: 'Verre de vin rouge', price: 14, tags: ['Tunisie'],
-    desc: "Une sélection de vins tunisiens au verre. Demandez la référence du moment.",
-    model: 'cocktail', opts: { glass: 'wine', liquid: [0x3d0614, 0x6e1029], fill: .42 },
-    notes: [
-      { part: 'liquidTop', t: 'Vin rouge tunisien', s: 'Robe rubis' },
-      { part: 'glass', t: 'Verre à pied' },
-      { part: 'coaster', t: 'Au verre ou en bouteille' },
-    ] },
+  // ---------- Bières ----------
+  draft('30 cl', 7, 'highball', .82),
+  draft('50 cl', 10, 'pint', 1),
+  draft('1 L', 17, 'mug', 1.12),
+  { id: 'celtia-3l', cat: 'bieres', group: 'Pression', name: 'Celtia 3 L', price: 46, tags: ['À partager'],
+    desc: 'La colonne de Celtia pression, 3 litres à se servir à table.',
+    model: 'tower', opts: {},
+    notes: [{ part: 'foamhead', t: 'Col de mousse' }, { part: 'liquid', t: '3 litres de Celtia' }, { part: 'tap', t: 'Le robinet', s: 'Servez-vous' }, { part: 'tube', t: 'Colonne réfrigérée' }] },
+  beerBottle('Celtia', 'celtia'),
+  beerBottle("Beck's", 'becks'),
+  beerBottle('Heineken', 'heineken'),
+  beerBottle('Amstel', 'amstel'),
 
-  // ---------- Sushi ----------
-  { id: 'crunchy-roll', cat: 'sushi', name: 'Crunchy roll', price: 28, tags: ['8 pièces'],
-    desc: "Rolls panés et frits, saumon et fromage frais à cœur, nappés de mayo épicée.",
-    model: 'rolls', opts: {},
-    notes: [
-      { part: 'mayo', t: 'Mayo épicée', s: 'Une touche par pièce' },
-      { part: 'crunch', t: 'Panure dorée', s: 'Frite minute' },
-      { part: 'filling', t: 'Saumon & fromage frais' },
-      { part: 'plate', t: 'Assiette de 8' },
-    ] },
-  { id: 'grand-assortiment', cat: 'sushi', name: 'Grand assortiment', price: 60, tags: ['26 pièces', 'À partager'],
-    desc: "Nigiris, crunchy et maki : 26 pièces à partager autour d'un cocktail.",
-    model: 'sushiPlatter', opts: {},
-    notes: [
-      { part: 'salmon', t: 'Nigiri saumon' },
-      { part: 'tuna', t: 'Nigiri thon' },
-      { part: 'crunchy', t: 'Crunchy rolls', s: 'Panés & frits' },
-      { part: 'maki', t: 'Maki', s: 'Saumon, concombre, avocat' },
-      { part: 'wasabi', t: 'Wasabi' },
-      { part: 'ginger', t: 'Gingembre mariné' },
-      { part: 'soy', t: 'Sauce soja' },
-    ] },
+  // ---------- Vins ----------
+  ...[['K', 54], ['Magon', 58], ['Shadrapa', 72], ['Magon Signature', 68], ['Selian', 69], ['Jour & Nuit', 72], ['Magnifique', 78], ['Kurubis', 79], ['Vieux Magon', 85], ['Soltane', 85]].map(([n, p]) => wine('rouge', n, p)),
+  ...[['The Mad Cat', 54], ['Magon', 58], ['Muscat', 68], ['Chardonnay', 68], ['Selian', 69], ['Jour & Nuit', 72], ['Magnifique', 78], ['Kurubis', 79], ['Verdejo', 85]].map(([n, p]) => wine('blanc', n, p)),
+  ...[['Drink Pink', 54], ['Magon', 58], ['Désir', 65], ['Selian', 69], ['Jour et Nuit', 72], ['Magnifique', 78], ['Gioia', 79], ['Soltan', 85]].map(([n, p]) => wine('rose', n, p)),
+
+  // ---------- Spirits (au verre) ----------
+  spirit('Vodka & whisky', 'vodka', 'Absolut', 19),
+  spirit('Vodka & whisky', 'whisky', 'Jameson', 20),
+  spirit('Vodka & whisky', 'whisky', 'Red Label', 20),
+  spirit('Vodka & whisky', 'whisky', "Jack Daniel's", 26),
+  spirit('Vodka & whisky', 'honey', "Jack Daniel's Honey", 28),
+  spirit('Vodka & whisky', 'whisky', 'Black Label', 28),
+  spirit('Vodka & whisky', 'whisky', 'Chivas Regal', 30),
+  spirit('Vodka & whisky', 'whisky', 'Double Black', 38),
+  spirit('Gin', 'gin', "Gordon's Gin", 18),
+  spirit('Gin', 'gin', 'Tanqueray Gin', 19),
+  spirit('Gin', 'gin', "Hendrick's", 30),
+  spirit('Martini', 'rosso', 'Martini Rosso', 14),
+  spirit('Martini', 'bianco', 'Martini Bianco', 14),
+  spirit('Pastis & liqueurs', 'pastis', 'Pastis', 14),
+  spirit('Pastis & liqueurs', 'limoncello', 'Limoncello', 15),
+  spirit('Pastis & liqueurs', 'menthe', 'Crème de menthe', 15),
+  spirit('Pastis & liqueurs', 'baileys', "Bailey's", 19),
+
+  // ---------- Bouteilles ----------
+  bottleService('vodka', 'Absolut', 180, 320),
+  bottleService('whisky', 'Red Label', 180, 320),
+  bottleService('whisky', 'Black Label', 250, 470),
+  bottleService('square', "Jack Daniel's", 230, 440),
+  bottleService('honey', 'Jack Honey', 250, 470),
+  bottleService('whisky', 'Chivas', 250, 470),
+  bottleService('whisky', 'Double Black', 300, 590),
+
+  // ---------- Softs ----------
+  { id: 'eau-plate', cat: 'softs', name: 'Eau plate', price: 6, desc: 'Eau minérale plate.',
+    model: 'bottle', opts: { shape: 'water', liquid: [0xb3cfd9, 0xdcecf1], glass: 'highball', fill: .6, ice: 2 },
+    notes: [{ part: 'bottle', t: 'Eau minérale' }, { part: 'liquidTop', t: 'Plate' }, { part: 'ice', t: 'Glaçons' }] },
+  { id: 'eau-gazeuse', cat: 'softs', name: 'Eau gazeuse', price: 6, desc: 'Eau minérale gazeuse.',
+    model: 'bottle', opts: { shape: 'water', tint: 0x2f7a46, liquid: [0xb3cfd9, 0xdcecf1], glass: 'highball', fill: .6, ice: 2, bubbles: true },
+    notes: [{ part: 'bottle', t: 'Eau gazeuse' }, { part: 'bubbles', t: 'Les bulles' }, { part: 'ice', t: 'Glaçons' }] },
+  { id: 'cafe', cat: 'softs', name: 'Café', price: 6, desc: 'Un espresso.',
+    model: 'cup', opts: {},
+    notes: [{ part: 'crema', t: 'La crème', s: 'Espresso' }, { part: 'cup', t: 'Tasse chaude' }, { part: 'sugar', t: 'Sucre' }, { part: 'saucer', t: 'Soucoupe' }] },
+  { id: 'soda', cat: 'softs', name: 'Soda', price: 8, desc: 'Un soda bien frais sur glace.',
+    model: 'cocktail', opts: { glass: 'highball', liquid: [0x2a0f06, 0x5a2410], fill: .82, ice: 5, garnish: ['straw', 'bubbles'] },
+    notes: [{ part: 'liquidTop', t: 'Soda', s: 'Au choix' }, { part: 'bubbles', t: 'Pétillant' }, { part: 'ice', t: 'Glaçons' }, { part: 'straw', t: 'La paille' }] },
+  { id: 'jus', cat: 'softs', name: 'Jus', price: 10, desc: 'Un verre de jus. Demandez les parfums du moment.',
+    model: 'cocktail', opts: { glass: 'highball', liquid: [0xff8a12, 0xffc04a], fill: .84, ice: 3, garnish: ['straw', 'orange'] },
+    notes: [{ part: 'liquidTop', t: 'Jus', s: 'Selon la saison' }, { part: 'orange', t: "Rondelle d'orange" }, { part: 'ice', t: 'Glaçons' }] },
+  { id: 'energy', cat: 'softs', name: 'Energy drink', price: 12, desc: 'Une boisson énergisante, servie avec un verre de glace.',
+    model: 'can', opts: {},
+    notes: [{ part: 'can', t: 'La canette' }, { part: 'liquidTop', t: 'Energy drink' }, { part: 'ice', t: 'Verre de glace' }] },
+  { id: 'virgin', cat: 'softs', name: 'Virgin Cocktail', price: 16, tags: ['Sans alcool'], desc: 'Le cocktail sans alcool du barman, aux fruits.',
+    model: 'cocktail', opts: { glass: 'hurricane', liquid: [0xe8174f, 0xff9fbe], fill: .84, ice: 4, garnish: ['straw', 'strawberry', 'lime'] },
+    notes: [{ part: 'strawberry', t: 'Fruits frais' }, { part: 'lime', t: 'Citron vert' }, { part: 'liquidTop', t: 'Zéro alcool' }, { part: 'ice', t: 'Glace' }] },
+
+  // ---------- Sushis ----------
+  roll('maki', 'saumon', 19, 6),
+  roll('maki', 'crevettes', 20, 6),
+  roll('california', 'saumon', 19, 6),
+  roll('california', 'crevettes', 20, 6),
+  roll('crunchy', 'poulet', 18, 8),
+  roll('crunchy', 'saumon', 27, 8),
+  roll('crunchy', 'crevettes', 29, 8),
 
   // ---------- Pizzas ----------
-  { id: 'pizza-olives', cat: 'pizzas', name: 'Pizza aux olives', price: 22, tags: [],
-    desc: "Sauce tomate, mozzarella et olives noires, servie sur sa planche en bois.",
-    model: 'pizza', opts: { variant: 'olives' },
-    notes: [
-      { part: 'olive', t: 'Olives noires' },
-      { part: 'cheese0', t: 'Mozzarella', s: 'Gratinée' },
-      { part: 'sauce', t: 'Sauce tomate' },
-      { part: 'crust', t: 'Pâte fine', s: 'Bords dorés' },
-      { part: 'slice', t: 'Coupée en 8' },
-    ] },
-  { id: 'quatre-fromages', cat: 'pizzas', name: 'Pizza 4 fromages', price: 27, tags: ['Coup de cœur'],
-    desc: "Mozzarella, gorgonzola, emmental et parmesan sur une pâte fine. La préférée des habitués.",
-    model: 'pizza', opts: { variant: 'fromages' },
-    notes: [
-      { part: 'cheese0', t: 'Mozzarella' },
-      { part: 'cheese1', t: 'Gorgonzola' },
-      { part: 'cheese2', t: 'Emmental' },
-      { part: 'cheese3', t: 'Parmesan' },
-      { part: 'crust', t: 'Pâte fine' },
-      { part: 'slice', t: 'Coupée en 8' },
-    ] },
-  { id: 'stroganoff', cat: 'pizzas', name: 'Pizza Stroganoff', price: 30, tags: [],
-    desc: "Émincé de bœuf, champignons et crème façon stroganoff, sur mozzarella.",
-    model: 'pizza', opts: { variant: 'stroganoff' },
-    notes: [
-      { part: 'beef', t: 'Émincé de bœuf' },
-      { part: 'mushroom', t: 'Champignons' },
-      { part: 'sauce', t: 'Crème stroganoff' },
-      { part: 'crust', t: 'Pâte fine' },
-      { part: 'parsley', t: 'Persil frais' },
-    ] },
-  { id: 'pizza-ail', cat: 'pizzas', name: "Pizza à l'ail", price: 22, tags: [],
-    desc: "Crème à l'ail, mozzarella, gousses confites et persil.",
-    model: 'pizza', opts: { variant: 'ail' },
-    notes: [
-      { part: 'garlic', t: "Gousses d'ail confites" },
-      { part: 'sauce', t: "Crème à l'ail" },
-      { part: 'parsley', t: 'Persil' },
-      { part: 'crust', t: 'Pâte fine' },
-    ] },
+  pizza('Margherita', 20, 'Sauce tomate et mozzarella.', { sauce: 'tomate', top: [{ k: 'basil', n: 1, part: 'basil' }] },
+    [{ part: 'cheese0', t: 'Mozzarella' }, { part: 'sauce', t: 'Sauce tomate' }, { part: 'basil', t: 'Basilic' }]),
+  pizza('Végétarienne', 23, 'Sauce tomate et légumes grillés, selon la saison.', { sauce: 'tomate', top: [{ k: 'pepper', n: 3, col: 0xd62a1a, part: 'veg' }, { k: 'pepper', n: 2, col: 0x2f8f2f }, { k: 'zucchini', n: 3, part: 'zucchini' }, { k: 'onion', n: 2 }] },
+    [{ part: 'veg', t: 'Légumes grillés', s: 'Selon la saison' }, { part: 'zucchini', t: 'Courgette grillée' }, { part: 'sauce', t: 'Sauce tomate' }]),
+  pizza('Thon', 23, 'Sauce tomate, thon et mozzarella.', { sauce: 'tomate', top: [{ k: 'tuna', n: 4, part: 'tuna' }] },
+    [{ part: 'tuna', t: 'Thon' }, { part: 'cheese0', t: 'Mozzarella' }, { part: 'sauce', t: 'Sauce tomate' }]),
+  pizza('Pepperoni', 27, 'Sauce tomate, pepperoni et mozzarella.', { sauce: 'tomate', top: [{ k: 'pepperoni', n: 3, part: 'pepperoni' }] },
+    [{ part: 'pepperoni', t: 'Pepperoni' }, { part: 'cheese0', t: 'Mozzarella' }, { part: 'sauce', t: 'Sauce tomate' }]),
+  pizza('Quatre Fromages', 27, 'Mozzarella, camembert, bleu et parmesan.', { sauce: 'tomate', fromages: true },
+    [{ part: 'cheese0', t: 'Mozzarella' }, { part: 'cheese1', t: 'Bleu' }, { part: 'cheese2', t: 'Camembert' }, { part: 'cheese3', t: 'Parmesan' }]),
+  pizza('Funghi', 30, 'Mozzarella, champignons de Paris, poulet et brie.', { sauce: 'creme', top: [{ k: 'mushroom', n: 3, part: 'mushroom' }, { k: 'chicken', n: 2, part: 'chicken' }, { k: 'brie', n: 1, part: 'brie' }] },
+    [{ part: 'mushroom', t: 'Champignons de Paris' }, { part: 'chicken', t: 'Poulet' }, { part: 'brie', t: 'Brie' }, { part: 'cheese0', t: 'Mozzarella' }]),
+  pizza('Mexicaine', 35, 'Mozzarella, viande hachée, poivrons, oignons et sauce piquante.', { sauce: 'tomate', top: [{ k: 'mince', n: 6, part: 'mince' }, { k: 'pepper', n: 2, col: 0x2f8f2f, part: 'pepper' }, { k: 'onion', n: 1, part: 'onion' }, { k: 'hot', n: 3, part: 'hot' }] },
+    [{ part: 'mince', t: 'Viande hachée' }, { part: 'pepper', t: 'Poivrons' }, { part: 'onion', t: 'Oignons' }, { part: 'hot', t: 'Sauce piquante' }]),
+
+  // ---------- Tacos & co ----------
+  dish('tacos', 'Tacos', 'Tacos Chicken', 18, 'tacos-chicken', 'Galette grillée et pliée, garnie de poulet.',
+    [{ part: 'wrap', t: 'Galette grillée' }, { part: 'filling', t: 'Poulet' }, { part: 'sauce', t: 'Sauce fromagère' }, { part: 'fries', t: 'Frites' }]),
+  dish('tacos', 'Tacos', 'Tacos Viande hachée', 22, 'tacos-beef', 'Galette grillée et pliée, garnie de viande hachée.',
+    [{ part: 'wrap', t: 'Galette grillée' }, { part: 'filling', t: 'Viande hachée' }, { part: 'sauce', t: 'Sauce fromagère' }, { part: 'fries', t: 'Frites' }]),
+  dish('tacos', 'Quesadillas', 'Quesadilla Chicken', 19, 'quesadilla-chicken', 'Tortilla dorée au fromage fondu et au poulet, coupée en pointes.',
+    [{ part: 'tortilla', t: 'Tortilla dorée' }, { part: 'cheese', t: 'Fromage fondu' }, { part: 'filling', t: 'Poulet' }, { part: 'salsa', t: 'Sauce' }]),
+  dish('tacos', 'Quesadillas', 'Quesadilla Viande hachée', 23, 'quesadilla-beef', 'Tortilla dorée au fromage fondu et à la viande hachée, coupée en pointes.',
+    [{ part: 'tortilla', t: 'Tortilla dorée' }, { part: 'cheese', t: 'Fromage fondu' }, { part: 'filling', t: 'Viande hachée' }, { part: 'salsa', t: 'Sauce' }]),
+  dish('tacos', 'Sambousek', 'Sambousek Cheese', 12, 'sambousek-cheese', 'Chaussons frits farcis au fromage.',
+    [{ part: 'pastry', t: 'Pâte frite' }, { part: 'filling', t: 'Fromage' }, { part: 'lemon', t: 'Citron' }]),
+  dish('tacos', 'Sambousek', 'Sambousek Chicken', 14, 'sambousek-chicken', 'Chaussons frits farcis au poulet.',
+    [{ part: 'pastry', t: 'Pâte frite' }, { part: 'filling', t: 'Poulet' }, { part: 'lemon', t: 'Citron' }]),
+  dish('tacos', 'Sambousek', 'Sambousek Viande hachée', 16, 'sambousek-beef', 'Chaussons frits farcis à la viande hachée.',
+    [{ part: 'pastry', t: 'Pâte frite' }, { part: 'filling', t: 'Viande hachée' }, { part: 'lemon', t: 'Citron' }]),
+  dish('tacos', 'Brochettes', 'Brochettes Poulet', 19, 'brochettes-chicken', 'Brochettes de poulet grillé.',
+    [{ part: 'meat', t: 'Poulet grillé' }, { part: 'veg', t: 'Poivron & oignon' }, { part: 'skewer', t: 'Brochette' }, { part: 'lemon', t: 'Citron' }]),
+  dish('tacos', 'Brochettes', 'Brochettes Crevettes', 32, 'brochettes-shrimp', 'Brochettes de crevettes grillées.',
+    [{ part: 'meat', t: 'Crevettes grillées' }, { part: 'skewer', t: 'Brochette' }, { part: 'lemon', t: 'Citron' }, { part: 'herbs', t: 'Persil' }]),
 
   // ---------- Tapas ----------
-  { id: 'hot-balls', cat: 'tapas', name: 'Hot Balls', price: 18, tags: ['Best-seller'],
-    desc: "Boulettes de bœuf nappées de raclette fondue, servies brûlantes dans leur poêlon.",
-    model: 'hotballs', opts: {},
-    notes: [
-      { part: 'raclette', t: 'Raclette fondue' },
-      { part: 'ball', t: 'Boulettes de bœuf', s: 'Maison' },
-      { part: 'parsley', t: 'Persil frais' },
-      { part: 'skillet', t: 'Poêlon en fonte', s: 'Attention, chaud' },
-    ] },
-  { id: 'planche', cat: 'tapas', name: 'Planche tapas', price: 25, tags: ['À partager'],
-    desc: "Olives marinées, fromage, pain grillé et harissa : la planche de l'afterwork.",
-    model: 'board', opts: {},
-    notes: [
-      { part: 'olives', t: 'Olives marinées' },
-      { part: 'harissa', t: 'Harissa', s: "À l'huile d'olive" },
-      { part: 'cheese', t: 'Fromage en dés' },
-      { part: 'bread', t: 'Pain grillé' },
-      { part: 'board', t: 'Pour 2 à 4' },
-    ] },
+  dish('tapas', null, 'Patatas Bravas', 10, 'bravas', 'Pommes de terre frites en cubes, sauce brava.',
+    [{ part: 'potato', t: 'Pommes de terre', s: 'Frites en cubes' }, { part: 'sauce', t: 'Sauce brava', s: 'Relevée' }, { part: 'aioli', t: 'Sauce blanche' }]),
+  dish('tapas', null, 'Chicken Wings', 16, 'wings', 'Ailes de poulet laquées.',
+    [{ part: 'wing', t: 'Ailes de poulet' }, { part: 'glaze', t: 'Laquage' }, { part: 'dip', t: 'Sauce' }]),
+  dish('tapas', null, 'Chicken Fingers', 20, 'fingers', 'Aiguillettes de poulet panées.',
+    [{ part: 'finger', t: 'Poulet pané' }, { part: 'crumb', t: 'Panure croustillante' }, { part: 'dip', t: 'Sauce' }]),
+  dish('tapas', null, 'Kefta', 18, 'kefta', 'Huit keftas de viande hachée aux épices.',
+    [{ part: 'kefta', t: 'Kefta', s: 'Viande hachée épicée' }, { part: 'herbs', t: 'Persil' }, { part: 'dip', t: 'Sauce' }], ['8 pièces']),
+  dish('tapas', null, 'Croquette de fromage', 22, 'croq-cheese', 'Huit croquettes panées au cœur de fromage fondant.',
+    [{ part: 'croquette', t: 'Croquette panée' }, { part: 'inside', t: 'Cœur de fromage' }, { part: 'dip', t: 'Sauce' }], ['8 pièces']),
+  dish('tapas', null, 'Croquette de poulet', 22, 'croq-chicken', 'Huit croquettes panées au poulet.',
+    [{ part: 'croquette', t: 'Croquette panée' }, { part: 'inside', t: 'Poulet' }, { part: 'dip', t: 'Sauce' }], ['8 pièces']),
+  dish('tapas', null, 'Sardine panée', 22, 'sardines', 'Sardines panées et frites.',
+    [{ part: 'sardine', t: 'Sardines', s: 'Panées & frites' }, { part: 'lemon', t: 'Citron' }, { part: 'herbs', t: 'Persil' }]),
+
+  // ---------- Chef's show-offs ----------
+  dish('chef', null, 'Foie de volaille', 18, 'foie', 'Foies de volaille poêlés aux oignons.',
+    [{ part: 'liver', t: 'Foies de volaille', s: 'Poêlés' }, { part: 'onion', t: 'Oignons' }, { part: 'sauce', t: 'Jus de cuisson' }, { part: 'herbs', t: 'Persil' }]),
+  dish('chef', null, 'Croque-Monsieur', 18, 'croque', 'Pain de mie, jambon et fromage gratiné.',
+    [{ part: 'cheese', t: 'Fromage gratiné' }, { part: 'ham', t: 'Jambon' }, { part: 'bread', t: 'Pain de mie' }]),
+  dish('chef', null, 'Bnadak viande', 19, 'bnadak', 'Cinq boulettes de viande en sauce.',
+    [{ part: 'ball', t: 'Boulettes de viande' }, { part: 'sauce', t: 'Sauce tomate' }, { part: 'herbs', t: 'Persil' }, { part: 'pan', t: 'Le plat' }], ['5 pièces']),
+  dish('chef', null, 'Honey Garlic Chicken', 22, 'honey', 'Poulet laqué au miel et à l’ail.',
+    [{ part: 'chicken', t: 'Poulet' }, { part: 'glaze', t: 'Laque miel & ail' }, { part: 'sesame', t: 'Sésame' }, { part: 'onion', t: 'Oignon vert' }]),
+  dish('chef', null, 'Poulet à la crème de parmesan', 30, 'parmesan', 'Poulet nappé d’une crème au parmesan.',
+    [{ part: 'chicken', t: 'Poulet' }, { part: 'cream', t: 'Crème de parmesan' }, { part: 'parmesan', t: 'Copeaux de parmesan' }, { part: 'herbs', t: 'Persil' }]),
+  dish('chef', null, 'Camembert au four', 35, 'camembert', 'Un camembert entier rôti au four, à partager avec du pain grillé.',
+    [{ part: 'cheese', t: 'Camembert rôti', s: 'Cœur coulant' }, { part: 'box', t: 'Dans sa boîte' }, { part: 'bread', t: 'Pain grillé' }, { part: 'herbs', t: 'Thym' }]),
+
+  // ---------- Desserts ----------
+  dish('desserts', null, 'Tiramisu', 12, 'tiramisu', 'Biscuits au café, crème au mascarpone, cacao.',
+    [{ part: 'cocoa', t: 'Cacao' }, { part: 'cream', t: 'Crème mascarpone' }, { part: 'biscuit', t: 'Biscuits au café' }]),
+  dish('desserts', null, 'Assiette de fruits', 28, 'fruits', 'Une assiette de fruits frais, selon la saison.',
+    [{ part: 'watermelon', t: 'Pastèque' }, { part: 'orange', t: 'Orange' }, { part: 'grapes', t: 'Raisin' }, { part: 'kiwi', t: 'Kiwi' }, { part: 'strawberry', t: 'Fraises' }], ['Selon la saison']),
 ];
 
 /* ================================================================
@@ -336,6 +458,7 @@ const GLASSES = {
                inner: [[.03, .98], [.3, 1.04], [.6, 1.4], [.64, 1.85], [.53, 2.4]] },
   shot:      { outer: [[.3, 0], [.4, .9]], inner: [[.25, .2], [.36, .9]] },
   rocks:     { outer: [[.64, 0], [.67, .03], [.7, 1.3]], inner: [[.6, .32], [.66, 1.3]] },
+  mug:       { outer: [[.74, 0], [.77, .05], [.78, 2.2]], inner: [[.66, .28], [.7, 2.2]] },
 };
 const lathe = (pts, segs = 64) => new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), segs);
 function glassGeo(def) {
@@ -459,6 +582,26 @@ const GARNISH = {
       c.add(b, { parent: gx.cg, delay: d + i * .08, type: 'drop', name: 'beans', at: [0, .05, 0] });
     });
   },
+  saltRim(c, gx, d) {
+    const m = new T.Mesh(new T.TorusGeometry(gx.rimR * .99, .035, 8, 64), std(0xffffff, .95, 0, { map: texSpeckle('salt', '#f4f4f0', '#c9c9c4') }));
+    m.rotation.x = Math.PI / 2; m.position.y = gx.rimY - .01;
+    c.add(m, { parent: gx.cg, delay: d, type: 'pop', name: 'salt', at: [-gx.rimR, 0, .1] });
+  },
+  basil(c, gx, d) {
+    const mat = std(0x1f7a35, .45, 0, { side: T.DoubleSide });
+    for (let i = 0; i < 5; i++) {
+      const m = new T.Mesh(new T.SphereGeometry(.17, 14, 8), mat); m.scale.set(1, .14, .6);
+      const a = i * 1.3; m.position.set(Math.cos(a) * .15, gx.fillY + .05 + i * .03, Math.sin(a) * .15);
+      m.rotation.set(rnd() - .5, a, .5 + rnd() * .4);
+      c.add(m, { parent: gx.cg, delay: d + i * .05, type: 'pop', name: 'basil', at: [0, 1, 0] });
+    }
+  },
+  foamWhite(c, gx, d) {
+    const r = innerR(gx.def, gx.fillY) * .965;
+    const m = new T.Mesh(new T.CylinderGeometry(r, r * .98, .14, 48), std(0xfbf4e4, .95));
+    m.position.y = gx.fillY + .06;
+    c.add(m, { parent: gx.cg, delay: d, type: 'rise', name: 'foam', at: [r * .8, .06, 0] });
+  },
   foamhead(c, gx, d) {
     const r = innerR(gx.def, gx.fillY) * .975, r2 = innerR(gx.def, gx.fillY + .3) * .975;
     const grp = new T.Group(); const mat = std(0xfff6e6, .95);
@@ -497,6 +640,299 @@ function coaster(c) {
   return c.add(m, { delay: 0, type: 'pop', name: 'coaster', at: [-.85, .03, .3] });
 }
 
+/* ---------- Bottles (lathe profiles: radius, height) ---------- */
+const BOTTLES = {
+  wine:   [[.001, 0], [.36, 0], [.38, .03], [.38, 1.75], [.34, 2.0], [.16, 2.35], [.14, 3.1], [.15, 3.3], [.001, 3.3]],
+  beer:   [[.001, 0], [.3, 0], [.32, .03], [.32, 1.25], [.27, 1.55], [.13, 1.95], [.11, 2.4], [.13, 2.55], [.001, 2.55]],
+  spirit: [[.001, 0], [.44, 0], [.47, .04], [.47, 1.55], [.42, 1.8], [.17, 2.0], [.15, 2.45], [.16, 2.6], [.001, 2.6]],
+  water:  [[.001, 0], [.33, 0], [.35, .03], [.35, 1.45], [.3, 1.8], [.13, 2.15], [.12, 2.5], [.13, 2.6], [.001, 2.6]],
+};
+
+function barMat(c) {
+  const matTex = canvasTex('barmat', 256, 256, (x, w) => {
+    x.fillStyle = '#161616'; x.fillRect(0, 0, w, w); x.fillStyle = '#303030';
+    for (let yy = 8; yy < w; yy += 16) for (let xx = 8; xx < w; xx += 16) { x.beginPath(); x.arc(xx, yy, 5, 0, 7); x.fill(); }
+  }, [3, 2]);
+  const mat = new T.Mesh(new T.BoxGeometry(2.6, .06, 1.7), std(0xffffff, .85, 0, { map: matTex }));
+  mat.position.y = .03; return c.add(mat, { delay: 0, type: 'pop', name: 'mat', at: [-1.2, .06, .6] });
+}
+
+/* ---------- Food helpers ---------- */
+const fried = () => std(0xffffff, .85, 0, { map: texSpeckle('fried', '#d9993f', '#8a4f14') });
+const breaded = () => std(0xffffff, .95, 0, { map: texSpeckle('panko', '#c9862f', '#7a4410') });
+const meatM = () => std(0xffffff, .8, 0, { map: texSpeckle('meat', '#6e3b22', '#2a140a') });
+const herbM = () => std(0x2e7d32, .6);
+
+// the vessel each dish sits on; returns the height of its top surface
+function vessel(c, kind, R = 1.6, at) {
+  let m, top;
+  if (kind === 'plate') { m = new T.Mesh(lathe([[.001, 0], [R * .84, 0], [R, .14], [R * .97, .16], [R * .82, .06], [.001, .06]], 72), std(0xf6f3ee, .25)); top = .06; }
+  if (kind === 'board') { m = new T.Mesh(new T.BoxGeometry(R * 2.2, .14, R * 1.3), std(0xffffff, .6, 0, { map: texWood() })); m.position.y = .07; top = .14; }
+  if (kind === 'slate') { m = new T.Mesh(new T.BoxGeometry(R * 2.2, .06, R * 1.25), std(0x2b2b30, .75)); m.position.y = .03; top = .06; }
+  if (kind === 'dish') { m = new T.Mesh(lathe([[.001, 0], [R * .8, 0], [R * .95, .34], [R * .91, .36], [R * .77, .08], [.001, .08]], 64), std(0xf1ebe0, .2)); m.scale.z = .72; top = .08; }
+  if (kind === 'clay') { m = new T.Mesh(lathe([[.001, 0], [R * .82, 0], [R * .95, .32], [R * .9, .34], [R * .78, .09], [.001, .09]], 64), std(0xa8481f, .55)); top = .09; }
+  if (kind === 'skillet') {
+    const iron = std(0x232326, .55, .6);
+    m = new T.Mesh(lathe([[.001, 0], [R * .85, 0], [R * .97, .1], [R, .38], [R * .95, .38], [R * .92, .15], [R * .82, .1], [.001, .1]], 64), iron);
+    const handle = new T.Mesh(new T.BoxGeometry(1.0, .1, .22), iron); handle.position.set(R + .45, .34, 0); handle.rotation.z = .12;
+    c.add(handle, { delay: .05, type: 'drop' }); top = .1;
+  }
+  c.add(m, { delay: 0, type: 'pop', name: at ? at[0] : undefined, at: at ? at[1] : undefined });
+  return top;
+}
+function ramekin(c, x, z, y, sauceCol, d, name = 'dip') {
+  const bowl = new T.Mesh(lathe([[.001, 0], [.24, 0], [.34, .24], [.31, .24], [.22, .04], [.001, .04]], 40), std(0xf2efe8, .25));
+  bowl.position.set(x, y, z); c.add(bowl, { delay: d, type: 'drop' });
+  const s = new T.Mesh(new T.CircleGeometry(.3, 32), phys({ color: sauceCol, roughness: .2, clearcoat: .7 })); s.rotation.x = -Math.PI / 2; s.position.set(x, y + .2, z);
+  c.add(s, { delay: d + .3, type: 'fill', name, at: [.12, 0, .12] });
+}
+function lemon(c, x, y, z, d) {
+  const m = citrusWheel('lemon', '#f4d23c', '#fff3a0', '#d9b000', .3); m.rotation.set(1.1, .4, 0); m.position.set(x, y + .12, z);
+  c.add(m, { delay: d, type: 'drop', name: 'lemon', at: [0, 0, .05] });
+}
+function sprinkle(c, n, spot, d, name = 'herbs') {
+  const pm = herbM();
+  for (let k = 0; k < n; k++) { const p = new T.Mesh(new T.BoxGeometry(.05, .012, .05), pm); const [x, y, z] = spot(k); p.position.set(x, y, z); p.rotation.y = rnd() * 3;
+    c.add(p, { delay: d + k * .008, type: 'drop', name, at: [0, 0, 0] }); }
+}
+function sesame(c, n, spot, d) {
+  const sm = std(0xf4e6c2, .6);
+  for (let k = 0; k < n; k++) { const s = new T.Mesh(new T.SphereGeometry(.018, 6, 4), sm); s.scale.set(1, .5, 1.6); const [x, y, z] = spot(k); s.position.set(x, y, z); s.rotation.y = rnd() * 3;
+    c.add(s, { delay: d + k * .005, type: 'drop', name: 'sesame', at: [0, 0, 0] }); }
+}
+// irregular lump (meat chunk, liver, chicken piece)
+function lump(r, mat, sx = 1, sy = .7, sz = 1) {
+  const g = new T.IcosahedronGeometry(r, 2), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const k = 1 + (Math.sin(p.getX(i) * 17 + p.getZ(i) * 11) + Math.sin(p.getY(i) * 13)) * .06; p.setXYZ(i, p.getX(i) * k * sx, p.getY(i) * k * sy, p.getZ(i) * k * sz); }
+  g.computeVertexNormals(); return new T.Mesh(g, mat);
+}
+
+const DISHES = {
+  tacos(c, v) {
+    const top = vessel(c, 'board', 1.6);
+    const wrapTex = canvasTex('wrap', 256, 256, (x, w) => { x.fillStyle = '#e8c48a'; x.fillRect(0, 0, w, w); seed = 9;
+      x.strokeStyle = 'rgba(90,45,10,.75)'; x.lineWidth = 9; for (let i = 0; i < 7; i++) { x.beginPath(); x.moveTo(0, i * 40 + 10); x.lineTo(w, i * 40 + 30); x.stroke(); }
+      for (let i = 0; i < 300; i++) { x.fillStyle = 'rgba(160,100,40,.4)'; x.beginPath(); x.arc(rnd() * w, rnd() * w, rnd() * 3, 0, 7); x.fill(); } });
+    const wrapM = std(0xffffff, .7, 0, { map: wrapTex }), fill = v === 'beef' ? std(0xffffff, .8, 0, { map: texSpeckle('mince', '#7a4024', '#3a1a0c') }) : std(0xffffff, .8, 0, { map: texSpeckle('chick', '#ecd2a6', '#c89a5c') });
+    const sauceM = phys({ color: 0xf2c94c, roughness: .3, clearcoat: .6 });
+    [[-.55, .12], [.55, -.1]].forEach(([x, rz], i) => {
+      const g = new T.Group();
+      const shell = new T.Mesh(new T.BoxGeometry(1.0, .32, 1.15), [wrapM, wrapM, wrapM, wrapM, wrapM, fill]); shell.position.y = .16; g.add(shell);
+      const s = new T.Mesh(new T.BoxGeometry(.9, .05, .02), sauceM); s.position.set(0, .2, .58); g.add(s);
+      g.position.set(x, top, i ? -.05 : .1); g.rotation.y = rz + (i ? Math.PI : 0) ;
+      c.add(g, { delay: .2 + i * .15, type: 'drop' });
+      if (i === 0) { c.part('wrap', shell, [0, .16, -.3]); c.part('filling', shell, [.15, 0, .58]); c.part('sauce', s, [0, 0, 0]); }
+    });
+    const fm = std(0xf0c45a, .7);
+    for (let i = 0; i < 22; i++) { const f = new T.Mesh(new T.BoxGeometry(.07, .07, .55 + rnd() * .2), fm);
+      f.position.set(1.2 + (rnd() - .5) * .5, top + .05 + rnd() * .15, .45 + (rnd() - .5) * .5); f.rotation.set((rnd() - .5) * .5, rnd() * 3, (rnd() - .5) * .3);
+      c.add(f, { delay: .7 + i * .02, type: 'drop', name: 'fries', at: [0, .05, 0] }); }
+  },
+  quesadilla(c, v) {
+    const top = vessel(c, 'plate', 1.7);
+    const tortM = std(0xffffff, .75, 0, { map: canvasTex('tort', 256, 256, (x, w) => { x.fillStyle = '#ecca8e'; x.fillRect(0, 0, w, w); seed = 4;
+      for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(${120 + rnd() * 40},${60 + rnd() * 30},20,${.3 + rnd() * .4})`; x.beginPath(); x.ellipse(rnd() * w, rnd() * w, 3 + rnd() * 9, 2 + rnd() * 5, rnd() * 3, 0, 7); x.fill(); } }) });
+    const cheeseM = phys({ color: 0xf6c13c, roughness: .3, clearcoat: .7 }), fillM = v === 'beef' ? meatM() : std(0xe9cfa0, .7);
+    for (let i = 0; i < 4; i++) {
+      const g = new T.Group(), a0 = i * Math.PI / 2 + .05, len = Math.PI / 2 - .1;
+      const t1 = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, .05, 20, 1, false, a0, len), tortM); t1.position.y = .03; g.add(t1);
+      const ch = new T.Mesh(new T.CylinderGeometry(1.06, 1.06, .08, 20, 1, false, a0, len), cheeseM); ch.position.y = .09; g.add(ch);
+      const t2 = t1.clone(); t2.position.y = .155; g.add(t2);
+      const mid = a0 + len / 2; g.position.set(Math.sin(mid) * .12, top, Math.cos(mid) * .12);
+      for (let k = 0; k < 3; k++) { const b = lump(.05, fillM); const a = a0 + rnd() * len, r = 1.06; b.position.set(Math.sin(a) * r, .09, Math.cos(a) * r); g.add(b); if (i === 1 && k === 0) c.part('filling', b, [0, 0, 0]); }
+      c.add(g, { delay: .2 + i * .12, type: 'drop' });
+      if (i === 1) { c.part('tortilla', t2, [Math.sin(mid) * .6, .03, Math.cos(mid) * .6]); c.part('cheese', ch, [Math.sin(mid) * 1.06, 0, Math.cos(mid) * 1.06]); }
+    }
+    ramekin(c, 1.25, -1.0, top, 0xc0391b, .9, 'salsa');
+  },
+  sambousek(c, v) {
+    const top = vessel(c, 'plate', 1.6), pm = fried();
+    const inside = v === 'cheese' ? std(0xfff1c8, .5) : v === 'chicken' ? std(0xe9cfa0, .7) : meatM();
+    for (let i = 0; i < 6; i++) {
+      const g = new T.Group();
+      const geo = new T.CylinderGeometry(.42, .42, .14, 24, 1, false, 0, Math.PI); const half = new T.Mesh(geo, pm); half.scale.set(1, 1.6, 1); g.add(half);
+      const rim = new T.Mesh(new T.TorusGeometry(.42, .05, 8, 24, Math.PI), pm); rim.rotation.x = Math.PI / 2; rim.rotation.z = Math.PI / 2; g.add(rim);
+      if (i === 0) { const cut = new T.Mesh(new T.PlaneGeometry(.8, .12), inside); cut.rotation.y = Math.PI / 2; cut.position.x = -.001; g.add(cut); c.part('filling', cut, [0, 0, 0]); }
+      const a = i / 6 * Math.PI * 2; g.position.set(Math.cos(a) * .78, top + .1 + (i % 2) * .02, Math.sin(a) * .78); g.rotation.set(0, -a + Math.PI / 2, (i % 2 - .5) * .2);
+      c.add(g, { delay: .2 + i * .1, type: 'drop' }); if (i === 2) c.part('pastry', half, [.2, .08, .1]);
+    }
+    lemon(c, 0, top, 0, 1.0);
+  },
+  brochettes(c, v) {
+    const top = vessel(c, 'slate', 1.6), stick = std(0xd9b38c, .7);
+    const meat = v === 'shrimp' ? phys({ color: 0xff7a4a, roughness: .35, clearcoat: .6 }) : std(0xffffff, .7, 0, { map: texSpeckle('grill', '#d29a52', '#6b3a12') });
+    for (let s = 0; s < 3; s++) {
+      const g = new T.Group();
+      const sk = new T.Mesh(new T.CylinderGeometry(.025, .025, 3.0, 8), stick); sk.rotation.z = Math.PI / 2; g.add(sk);
+      for (let k = 0; k < 6; k++) {
+        const x = -1.1 + k * .44; let m;
+        if (v === 'shrimp') { m = new T.Mesh(new T.TorusGeometry(.15, .08, 10, 16, Math.PI * 1.4), meat); m.rotation.y = Math.PI / 2; }
+        else if (k % 2) { m = new T.Mesh(new T.BoxGeometry(.06, .3, .3), std(k % 4 === 1 ? 0xc8321e : 0xf3eedb, .5)); if (s === 1 && k === 1) c.part('veg', m, [0, .15, 0]); }
+        else { m = lump(.19, meat, 1, .9, 1); }
+        m.position.x = x; g.add(m); if (s === 1 && k === 2) c.part('meat', m, [0, .1, .1]);
+      }
+      g.position.set(0, top + .2, -.55 + s * .55); g.rotation.y = (s - 1) * .08;
+      c.add(g, { delay: .2 + s * .2, type: 'drop' }); if (s === 2) c.part('skewer', sk, [0, -1.4, 0]);
+    }
+    lemon(c, -1.35, top, .95, 1.0);
+    sprinkle(c, 18, () => [(rnd() - .5) * 2.2, top + .42, -.55 + Math.floor(rnd() * 3) * .55], 1.2);
+  },
+  bravas(c) {
+    const top = vessel(c, 'clay', 1.5), pm = fried();
+    for (let i = 0; i < 18; i++) { const s = .3 + rnd() * .06, m = new T.Mesh(new T.BoxGeometry(s, s * .85, s), pm);
+      const a = rnd() * 7, r = Math.sqrt(rnd()) * .9; m.position.set(Math.cos(a) * r, top + s * .45 + (i > 11 ? .22 : 0), Math.sin(a) * r); m.rotation.set(rnd() * .4, rnd() * 3, rnd() * .4);
+      c.add(m, { delay: .2 + i * .04, type: 'drop', name: 'potato', at: [0, s * .4, s * .4] }); }
+    const sauceM = phys({ color: 0xc0331a, roughness: .25, clearcoat: .8 }), aioliM = std(0xfaf3df, .4);
+    const pts = []; for (let i = 0; i <= 30; i++) { const t = i / 30; pts.push(V(-.8 + t * 1.6, top + .58, Math.sin(t * 14) * .45)); }
+    c.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 120, .05, 8), sauceM), { delay: 1.2, type: 'pop', name: 'sauce', at: [0, .05, 0] });
+    for (let i = 0; i < 7; i++) { const d = new T.Mesh(new T.SphereGeometry(.07, 12, 8), aioliM); d.scale.y = .6; d.position.set(-.6 + i * .2, top + .62, (rnd() - .5) * .7);
+      c.add(d, { delay: 1.5 + i * .04, type: 'pop', name: 'aioli', at: [0, .04, 0] }); }
+  },
+  wings(c) {
+    const top = vessel(c, 'board', 1.5), glaze = phys({ color: 0xa8360f, roughness: .2, clearcoat: 1, clearcoatRoughness: .1 });
+    for (let i = 0; i < 9; i++) { const w = new T.Mesh(new T.CapsuleGeometry(.16, .38, 6, 14), glaze); w.scale.set(1, 1, .8);
+      const a = rnd() * 7, r = Math.sqrt(rnd()) * .95; w.position.set(Math.cos(a) * r - .4, top + .18 + (i > 5 ? .2 : 0), Math.sin(a) * r * .7); w.rotation.set(Math.PI / 2, 0, rnd() * 3);
+      c.add(w, { delay: .2 + i * .07, type: 'drop', name: i === 3 ? 'glaze' : 'wing', at: [0, 0, .17] }); }
+    sesame(c, 50, () => [(rnd() - .5) * 2 - .4, top + .45, (rnd() - .5) * 1.2], 1.0);
+    ramekin(c, 1.45, .35, top, 0xf5efe0, 1.2);
+  },
+  fingers(c) {
+    const top = vessel(c, 'board', 1.5), bm = breaded();
+    for (let i = 0; i < 7; i++) { const f = new T.Mesh(new T.CapsuleGeometry(.14, .75, 6, 14), bm); f.scale.set(1.15, 1, .8);
+      f.rotation.set(Math.PI / 2, 0, .4 + (rnd() - .5) * .5); f.position.set(-.9 + i * .26, top + .14 + (i % 2) * .12, (rnd() - .5) * .3);
+      c.add(f, { delay: .2 + i * .08, type: 'drop', name: i === 2 ? 'crumb' : 'finger', at: [0, .2, .14] }); }
+    ramekin(c, 1.4, -.25, top, 0xe8a33a, 1.0);
+  },
+  kefta(c) {
+    const top = vessel(c, 'plate', 1.7), mm = meatM();
+    for (let i = 0; i < 8; i++) { const k = new T.Mesh(new T.CapsuleGeometry(.13, .45, 6, 14), mm); k.rotation.set(Math.PI / 2, 0, i / 8 * Math.PI * 2);
+      const a = i / 8 * Math.PI * 2; k.position.set(Math.cos(a) * .85, top + .14, Math.sin(a) * .85); k.rotation.z = -a + Math.PI / 2;
+      c.add(k, { delay: .2 + i * .07, type: 'drop', name: 'kefta', at: [0, .12, .1] }); }
+    sprinkle(c, 30, k => { const a = rnd() * 7; return [Math.cos(a) * .85, top + .29, Math.sin(a) * .85]; }, 1.0);
+    ramekin(c, 0, 0, top, 0xc0391b, .9);
+  },
+  croq(c, v) {
+    const top = vessel(c, 'slate', 1.5), bm = breaded(), inside = v === 'cheese' ? phys({ color: 0xf6c13c, roughness: .3, clearcoat: .6 }) : std(0xf1dfbc, .7);
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2, x = Math.cos(a) * 1.0, z = Math.sin(a) * .55;
+      if (i === 0) { // cut in half to show the inside
+        const g = new T.Group();
+        const h = new T.Mesh(new T.SphereGeometry(.22, 24, 16, 0, Math.PI), bm); g.add(h);
+        const face = new T.Mesh(new T.CircleGeometry(.215, 24), inside); g.add(face);
+        g.rotation.x = -Math.PI / 2; g.position.set(x, top + .02, z); c.add(g, { delay: .2, type: 'drop' }); c.part('inside', face, [0, 0, 0]);
+      } else { const m = new T.Mesh(new T.SphereGeometry(.22, 24, 16), bm); m.position.set(x, top + .22, z);
+        c.add(m, { delay: .2 + i * .06, type: 'drop', name: 'croquette', at: [0, .15, .12] }); }
+    }
+    ramekin(c, 0, 0, top, 0xf5efe0, 1.0);
+  },
+  sardines(c) {
+    const top = vessel(c, 'plate', 1.7), bm = breaded();
+    for (let i = 0; i < 5; i++) { const g = new T.Group();
+      const body = new T.Mesh(new T.SphereGeometry(.2, 20, 14), bm); body.scale.set(3.2, .7, 1); g.add(body);
+      const tail = new T.Mesh(new T.ConeGeometry(.16, .3, 3), bm); tail.rotation.z = Math.PI / 2; tail.scale.set(1, 1, .3); tail.position.x = -.75; g.add(tail);
+      g.position.set(-.1 + (rnd() - .5) * .2, top + .15 + i * .03, -.8 + i * .4); g.rotation.y = (rnd() - .5) * .4;
+      c.add(g, { delay: .2 + i * .1, type: 'drop' }); if (i === 2) c.part('sardine', body, [.3, .1, .15]); }
+    lemon(c, 1.05, top, .6, 1.0);
+    sprinkle(c, 20, () => [(rnd() - .5) * 1.4, top + .32, (rnd() - .5) * 1.8], 1.2);
+  },
+  foie(c) {
+    const top = vessel(c, 'skillet', 1.45);
+    const sauce = new T.Mesh(new T.CylinderGeometry(1.3, 1.3, .05, 48), phys({ color: 0x6a2a10, roughness: .25, clearcoat: .7 })); sauce.position.y = top + .03;
+    c.add(sauce, { delay: .3, type: 'fill', name: 'sauce', at: [1.0, .03, .5] });
+    const lm = phys({ color: 0x5a1a12, roughness: .4, clearcoat: .4 });
+    for (let i = 0; i < 12; i++) { const m = lump(.2, lm, 1.4, .6, 1); const a = rnd() * 7, r = Math.sqrt(rnd()) * 1.0; m.position.set(Math.cos(a) * r, top + .14, Math.sin(a) * r); m.rotation.y = rnd() * 3;
+      c.add(m, { delay: .5 + i * .05, type: 'drop', name: 'liver', at: [0, .1, .1] }); }
+    const om = std(0xe9d6b0, .5, 0, { transparent: true, opacity: .92 });
+    for (let i = 0; i < 10; i++) { const o = new T.Mesh(new T.TorusGeometry(.14 + rnd() * .06, .025, 6, 20, Math.PI * (1 + rnd())), om); o.rotation.set(Math.PI / 2, 0, rnd() * 6);
+      const a = rnd() * 7, r = Math.sqrt(rnd()) * 1.0; o.position.set(Math.cos(a) * r, top + .26, Math.sin(a) * r); c.add(o, { delay: 1.1 + i * .04, type: 'drop', name: 'onion', at: [.14, 0, 0] }); }
+    sprinkle(c, 30, () => { const a = rnd() * 7, r = Math.sqrt(rnd()) * 1.1; return [Math.cos(a) * r, top + .3, Math.sin(a) * r]; }, 1.5);
+  },
+  croque(c) {
+    const top = vessel(c, 'board', 1.5);
+    const crumb = std(0xf6e8c8, .9), crust = std(0xc8873a, .7), ham = std(0xe89a92, .6), cheese = std(0xffffff, .5, 0, { map: texSpeckle('gratin', '#f0b23c', '#9a5a14') });
+    [[-.5, .2, .3], [.55, -.15, -.2]].forEach(([x, z, ry], i) => {
+      const g = new T.Group(), tri = (h, y, mats) => { const m = new T.Mesh(new T.CylinderGeometry(.85, .85, h, 3), mats); m.position.y = y; m.scale.z = .9; g.add(m); return m; };
+      const b1 = tri(.18, .09, [crust, crumb, crumb]), hm = tri(.05, .205, ham), b2 = tri(.18, .32, [crust, crumb, crumb]), ch = tri(.07, .44, cheese);
+      g.position.set(x, top, z); g.rotation.y = ry + i * Math.PI;
+      c.add(g, { delay: .2 + i * .25, type: 'drop' });
+      if (i === 0) { c.part('bread', b1, [.4, 0, 0]); c.part('ham', hm, [.42, 0, 0]); c.part('cheese', ch, [0, .04, 0]); }
+    });
+  },
+  bnadak(c) {
+    const top = vessel(c, 'clay', 1.4, ['pan', [1.3, .3, 0]]);
+    const sauce = new T.Mesh(new T.CylinderGeometry(1.15, 1.15, .14, 48), phys({ color: 0xb02a14, roughness: .3, clearcoat: .7 })); sauce.position.y = top + .08;
+    c.add(sauce, { delay: .3, type: 'fill', name: 'sauce', at: [.9, .07, .4] });
+    const mm = meatM();
+    [[0, 0], [.55, .2], [-.5, .25], [.2, -.55], [-.3, -.5]].forEach(([x, z], i) => { const b = new T.Mesh(new T.SphereGeometry(.28, 24, 18), mm); b.position.set(x, top + .28, z);
+      c.add(b, { delay: .6 + i * .1, type: 'drop', name: 'ball', at: [0, .15, .2] }); });
+    sprinkle(c, 30, () => { const a = rnd() * 7, r = Math.sqrt(rnd()) * .9; return [Math.cos(a) * r, top + .5, Math.sin(a) * r]; }, 1.3);
+  },
+  honey(c) {
+    const top = vessel(c, 'plate', 1.6), gm = phys({ color: 0xa8580f, roughness: .15, clearcoat: 1, clearcoatRoughness: .05 });
+    for (let i = 0; i < 14; i++) { const m = lump(.22, gm, 1.2, .75, 1); const a = rnd() * 7, r = Math.sqrt(rnd()) * .85; m.position.set(Math.cos(a) * r, top + .16 + (i > 9 ? .18 : 0), Math.sin(a) * r); m.rotation.y = rnd() * 3;
+      c.add(m, { delay: .2 + i * .05, type: 'drop', name: i === 4 ? 'glaze' : 'chicken', at: [0, .1, .15] }); }
+    sesame(c, 60, () => { const a = rnd() * 7, r = Math.sqrt(rnd()) * .85; return [Math.cos(a) * r, top + .38, Math.sin(a) * r]; }, 1.0);
+    const om = std(0x3fa34a, .5);
+    for (let i = 0; i < 12; i++) { const o = new T.Mesh(new T.TorusGeometry(.05, .018, 6, 14), om); o.rotation.set(rnd() * 3, rnd() * 3, 0);
+      const a = rnd() * 7, r = Math.sqrt(rnd()) * .8; o.position.set(Math.cos(a) * r, top + .4, Math.sin(a) * r); c.add(o, { delay: 1.3 + i * .03, type: 'drop', name: 'onion', at: [0, .04, 0] }); }
+  },
+  parmesan(c) {
+    const top = vessel(c, 'dish', 1.6);
+    const cream = new T.Mesh(new T.CylinderGeometry(1.32, 1.32, .12, 48), phys({ color: 0xf3e3b8, roughness: .3, clearcoat: .5 })); cream.scale.z = .72; cream.position.y = top + .06;
+    c.add(cream, { delay: .3, type: 'fill', name: 'cream', at: [1.1, .06, .2] });
+    const chM = std(0xffffff, .6, 0, { map: texSpeckle('grill', '#d29a52', '#6b3a12') });
+    for (let i = 0; i < 5; i++) { const s = new T.Mesh(new T.CylinderGeometry(.35, .35, .16, 24), chM); s.scale.set(1.2, 1, .7); s.position.set(-.8 + i * .4, top + .18, (i % 2 - .5) * .15); s.rotation.set(0, .3, .25);
+      c.add(s, { delay: .6 + i * .1, type: 'drop', name: 'chicken', at: [0, .08, .2] }); }
+    const pm = std(0xf6e2a8, .6);
+    for (let i = 0; i < 10; i++) { const p = new T.Mesh(new T.BoxGeometry(.22, .015, .1), pm); p.position.set((rnd() - .5) * 2, top + .3, (rnd() - .5) * .7); p.rotation.set(rnd() * .4, rnd() * 3, rnd() * .4);
+      c.add(p, { delay: 1.2 + i * .04, type: 'drop', name: 'parmesan', at: [0, .01, 0] }); }
+    sprinkle(c, 25, () => [(rnd() - .5) * 2, top + .31, (rnd() - .5) * .7], 1.5);
+  },
+  camembert(c) {
+    const top = vessel(c, 'board', 1.6), wood = std(0xd9b88a, .8);
+    const box = new T.Mesh(lathe([[.001, 0], [.72, 0], [.72, .28], [.68, .28], [.68, .04], [.001, .04]], 48), wood); box.position.y = top;
+    c.add(box, { delay: .1, type: 'drop', name: 'box', at: [.72, .2, 0] });
+    const rind = std(0xfaf6ec, .9), runny = phys({ color: 0xf6dd8a, roughness: .25, clearcoat: .8 });
+    const cheese = new T.Mesh(new T.CylinderGeometry(.66, .66, .24, 48), rind); cheese.position.y = top + .16; c.add(cheese, { delay: .4, type: 'drop' });
+    const pool = new T.Mesh(new T.CylinderGeometry(.48, .5, .06, 40), runny); pool.position.y = top + .29; c.add(pool, { delay: .9, type: 'fill', name: 'cheese', at: [.2, .03, .2] });
+    const tm = herbM();
+    for (let i = 0; i < 3; i++) { const sp = new T.Mesh(new T.CylinderGeometry(.008, .008, .5, 5), std(0x6b5a2a, .8)); sp.rotation.set(Math.PI / 2, rnd() * 3, 1.2); sp.position.set((rnd() - .5) * .4, top + .33, (rnd() - .5) * .4);
+      c.add(sp, { delay: 1.2 + i * .05, type: 'drop', name: 'herbs', at: [0, 0, 0] });
+      for (let k = 0; k < 8; k++) { const l = new T.Mesh(new T.SphereGeometry(.03, 6, 4), tm); l.scale.set(1, .4, 1.6); l.position.set(sp.position.x + (k - 4) * .05, top + .34, sp.position.z + (rnd() - .5) * .04); c.add(l, { delay: 1.25 + i * .05, type: 'drop' }); } }
+    const crumb = std(0xf3dcae, .9), crustB = std(0xa86a2c, .7);
+    for (let i = 0; i < 5; i++) { const g = new T.Group(); const sl = new T.Mesh(new T.CylinderGeometry(.3, .3, .1, 24), [crustB, crumb, crumb]); sl.scale.set(1, 1, .7); g.add(sl);
+      const a = -.6 + i * .3; g.position.set(Math.cos(a) * 1.35, top + .1 + i * .015, Math.sin(a) * 1.0); g.rotation.set(0, -a, .4);
+      c.add(g, { delay: 1.4 + i * .07, type: 'drop', name: 'bread', at: [0, .06, 0] }); }
+  },
+  tiramisu(c) {
+    const top = vessel(c, 'plate', 1.5);
+    const biscuit = std(0xffffff, .85, 0, { map: texSpeckle('biscuit', '#7a4420', '#3a1a08') }), cream = std(0xfbf1dc, .6), cocoa = std(0xffffff, .95, 0, { map: texSpeckle('cocoa', '#4a2410', '#2a1006') });
+    const g = new T.Group(); let y = 0;
+    [[biscuit, .16], [cream, .2], [biscuit, .16], [cream, .22], [cocoa, .03]].forEach(([m, h], i) => { const l = new T.Mesh(new T.BoxGeometry(1.2, h, 1.0), m); l.position.y = y + h / 2; y += h; g.add(l);
+      if (i === 0) c.part('biscuit', l, [.6, 0, .2]); if (i === 3) c.part('cream', l, [.6, 0, .25]); if (i === 4) c.part('cocoa', l, [0, .02, 0]); });
+    g.position.y = top; g.rotation.y = .5; c.add(g, { delay: .2, type: 'rise' });
+    const leaf = new T.Mesh(new T.SphereGeometry(.12, 14, 8), std(0x2fa84f, .5)); leaf.scale.set(1, .15, .5); leaf.position.set(.15, top + y + .03, 0); c.add(leaf, { delay: 1.0, type: 'drop' });
+  },
+  fruits(c) {
+    const top = vessel(c, 'plate', 1.8);
+    const wm = [std(0x2e7d32, .5), std(0xffffff, .5, 0, { map: canvasTex('melon', 256, 256, (x, w) => { x.fillStyle = '#e8384a'; x.fillRect(0, 0, w, w); x.fillStyle = '#1b1208'; seed = 2; for (let i = 0; i < 14; i++) { x.beginPath(); x.ellipse(rnd() * w, rnd() * w * .7, 4, 7, 0, 0, 7); x.fill(); } }) })];
+    for (let i = 0; i < 3; i++) { const m = new T.Mesh(new T.CylinderGeometry(.75, .75, .18, 24, 1, false, 0, Math.PI / 3), [wm[0], wm[1], wm[1]]);
+      m.rotation.set(Math.PI / 2, 0, 0); m.position.set(-.9 + i * .25, top + .5, -.5); m.rotation.y = .2; c.add(m, { delay: .2 + i * .1, type: 'drop', name: 'watermelon', at: [.4, 0, 0] }); }
+    for (let i = 0; i < 4; i++) { const o = citrusWheel('orange', '#ff8c1a', '#ffd27a', '#e8650c', .3); o.rotation.set(Math.PI / 2 - .2, 0, 0); o.position.set(.5 + i * .18, top + .06 + i * .04, -.55 + i * .05);
+      c.add(o, { delay: .5 + i * .06, type: 'drop', name: 'orange', at: [0, 0, .05] }); }
+    const kiwiTex = canvasTex('kiwi', 256, 256, (x, w) => { const cc = w / 2; x.fillStyle = '#6b4a22'; x.fillRect(0, 0, w, w); x.fillStyle = '#7cc242'; x.beginPath(); x.arc(cc, cc, cc * .92, 0, 7); x.fill();
+      x.fillStyle = '#f4f2d0'; x.beginPath(); x.arc(cc, cc, cc * .3, 0, 7); x.fill(); x.fillStyle = '#111'; for (let i = 0; i < 30; i++) { const a = i / 30 * 7; x.beginPath(); x.ellipse(cc + Math.cos(a) * cc * .4, cc + Math.sin(a) * cc * .4, 3, 6, a, 0, 7); x.fill(); } });
+    for (let i = 0; i < 3; i++) { const k = new T.Mesh(new T.CylinderGeometry(.24, .24, .08, 24), [std(0x6b4a22, .8), std(0xffffff, .5, 0, { map: kiwiTex }), std(0xffffff, .5, 0, { map: kiwiTex })]);
+      k.position.set(-.6 + i * .3, top + .05 + i * .02, .55); c.add(k, { delay: .8 + i * .06, type: 'drop', name: 'kiwi', at: [0, .04, 0] }); }
+    const gm = phys({ color: 0x5b8a2a, roughness: .25, clearcoat: .8 });
+    for (let i = 0; i < 14; i++) { const g = new T.Mesh(new T.SphereGeometry(.11, 16, 12), gm); g.scale.y = 1.15; g.position.set(.8 + (rnd() - .5) * .45, top + .11 + (i > 8 ? .15 : 0), .5 + (rnd() - .5) * .45);
+      c.add(g, { delay: 1.0 + i * .03, type: 'drop', name: 'grapes', at: [0, .1, 0] }); }
+    const sm = std(0xe0122f, .35, 0, { map: texSpeckle('straw-seeds', '#e0122f', '#ffe27a') });
+    for (let i = 0; i < 4; i++) { const s = new T.Mesh(new T.SphereGeometry(.15, 18, 12), sm); s.scale.set(1, 1.25, 1); s.position.set(-1.2 + i * .2, top + .16, .05 + (i % 2) * .2); s.rotation.z = Math.PI;
+      c.add(s, { delay: 1.3 + i * .06, type: 'drop', name: 'strawberry', at: [0, .1, .1] }); }
+  },
+};
+
 /* ================================================================
  * Builders
  * ================================================================ */
@@ -504,13 +940,14 @@ const BUILDERS = {
   cocktail(c, o) {
     coaster(c);
     const def = GLASSES[o.glass];
-    const cg = new T.Group(); cg.position.y = .05; c.g.add(cg);
+    const cg = new T.Group(); cg.position.y = .05; if (o.scale) cg.scale.setScalar(o.scale); c.g.add(cg);
     const rim = def.outer[def.outer.length - 1], rimR = rim[0], rimY = rim[1], y0 = def.inner[0][1];
     const fillY = y0 + (rimY - y0) * (o.fill ?? .82);
     const gx = { cg, def, rimR, rimY, y0, fillY };
 
     const glass = c.add(new T.Mesh(glassGeo(def), glassMat()), { parent: cg, delay: .08, type: 'drop', name: 'glass', at: [-rimR * .95, rimY * .9, rimR * .2] });
     glass.userData.noShadow = true;
+    if (o.handle) { const hd = new T.Mesh(new T.TorusGeometry(.48, .09, 12, 28, Math.PI), glassMat()); hd.rotation.z = -Math.PI / 2; hd.position.set(rimR + .02, rimY * .52, 0); hd.userData.noShadow = true; c.add(hd, { parent: cg, delay: .2, type: 'drop' }); }
     const liq = new T.Mesh(liquidGeo(def, fillY, o.liquid), liquidMat());
     liq.position.y = y0; liq.renderOrder = 1;
     c.add(liq, { parent: cg, delay: .5, type: 'fill' });
@@ -541,127 +978,6 @@ const BUILDERS = {
     (o.garnish || []).forEach((gname, i) => GARNISH[gname](c, gx, d + i * .18));
   },
 
-  shots(c) {
-    const tray = new T.Mesh(new T.CylinderGeometry(1.25, 1.3, .08, 64), std(0x1d1420, .3, .3, { map: null }));
-    tray.position.y = .04; c.add(tray, { delay: 0, type: 'pop', name: 'tray', at: [-1.1, .06, .3] });
-    const def = GLASSES.shot;
-    [[-.48, [0xf2ece0, 0xfbf7ee], .93, 'shot1'], [.48, [0xff8fb0, 0xffd1df], .7, 'shot2']].forEach(([x, cols, op, name], i) => {
-      const cg = new T.Group(); cg.position.set(x, .08, 0); cg.scale.setScalar(1.25); c.g.add(cg);
-      const g = c.add(new T.Mesh(glassGeo(def), glassMat()), { parent: cg, delay: .15 + i * .15, type: 'drop' }); g.userData.noShadow = true;
-      const fillY = .82, liq = new T.Mesh(liquidGeo(def, fillY, cols), liquidMat()); liq.position.y = def.inner[0][1]; liq.renderOrder = 1;
-      c.add(liq, { parent: cg, delay: .7 + i * .2, type: 'fill', name, at: [x < 0 ? -.3 : .3, .35, .15] });
-      if (i === 1) {
-        const ly = .5, r = innerR(def, ly) * .97;
-        const line = new T.Mesh(new T.CylinderGeometry(r, r, .035, 40), std(0xfff3d6, .6));
-        line.position.y = ly; line.renderOrder = 2;
-        c.add(line, { parent: cg, delay: 1.4, type: 'pop', name: 'line', at: [r, 0, 0] });
-      }
-    });
-  },
-
-  sushiPlatter(c) {
-    const wood = std(0xffffff, .6, 0, { map: texWood() });
-    const board = new T.Mesh(new T.BoxGeometry(3.7, .12, 1.8), wood); board.position.y = .26;
-    c.add(board, { delay: 0, type: 'pop' });
-    [-1.4, 1.4].forEach(x => { const f = new T.Mesh(new T.BoxGeometry(.25, .2, 1.6), wood); f.position.set(x, .1, 0); c.add(f, { delay: .05, type: 'pop' }); });
-    const top = .32, cx = .3; let d = .35;
-    const rice = std(0xfbf8f0, .9), nori = std(0x16201a, .7);
-    const fillings = [0xff7f50, 0x7fc35a, 0xb9e07a];
-    const maki = (x, z, fi) => {
-      const g = new T.Group();
-      const n = new T.Mesh(new T.CylinderGeometry(.15, .15, .22, 24), nori); n.position.y = .11; g.add(n);
-      const r = new T.Mesh(new T.CylinderGeometry(.13, .13, .02, 24), rice); r.position.y = .225; g.add(r);
-      const f = new T.Mesh(new T.CylinderGeometry(.055, .055, .025, 16), std(fillings[fi % 3], .5)); f.position.y = .232; g.add(f);
-      g.position.set(x, top, z); return g;
-    };
-    const crunchy = (x, z) => {
-      const g = new T.Group();
-      const r = new T.Mesh(new T.CylinderGeometry(.165, .165, .22, 24), std(0xffffff, .9, 0, { map: texSpeckle('sesame', '#fbf8f0', '#d8c9a3') })); r.position.y = .11; g.add(r);
-      const ring = new T.Mesh(new T.RingGeometry(.07, .12, 24), std(0x16201a, .7, 0, { side: T.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = .222; g.add(ring);
-      const f = new T.Mesh(new T.CircleGeometry(.07, 16), std(0xff7f50, .5)); f.rotation.x = -Math.PI / 2; f.position.y = .223; g.add(f);
-      const bitMat = std(0xf0a640, .8);
-      for (let i = 0; i < 6; i++) { const b = new T.Mesh(new T.BoxGeometry(.05, .03, .04), bitMat);
-        b.position.set((rnd() - .5) * .2, .24, (rnd() - .5) * .2); b.rotation.y = rnd() * 3; g.add(b); }
-      g.position.set(x, top, z); return g;
-    };
-    const nigiri = (x, z, fishTex) => {
-      const g = new T.Group();
-      const r = new T.Mesh(new T.CapsuleGeometry(.1, .2, 4, 12), rice); r.rotation.x = Math.PI / 2; r.scale.set(1.1, 1, .75); r.position.y = .08; g.add(r);
-      const fgeo = new T.BoxGeometry(.27, .05, .46, 1, 1, 6); const p = fgeo.attributes.position;
-      for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - Math.pow(p.getZ(i) / .23, 2) * .05);
-      fgeo.computeVertexNormals();
-      const f = new T.Mesh(fgeo, std(0xffffff, .35, 0, { map: fishTex })); f.position.y = .175; g.add(f);
-      g.position.set(x, top, z); return g;
-    };
-    // row 1: nigiri
-    for (let i = 0; i < 6; i++) {
-      const m = nigiri(cx - 1.05 + i * .42, -.6, i % 2 ? texTuna() : texSalmon());
-      c.add(m, { delay: d + i * .04, type: 'drop', name: i % 2 ? 'tuna' : 'salmon', at: [0, .2, 0] });
-    }
-    d += .3;
-    // rows 2-3: maki
-    for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) {
-      const m = maki(cx - .95 + i * .38, -.18 + r * .37, i + r);
-      c.add(m, { delay: d + (r * 6 + i) * .03, type: 'drop', name: 'maki', at: [0, .23, 0] });
-    }
-    d += .4;
-    // row 4: crunchy
-    for (let i = 0; i < 8; i++) {
-      const m = crunchy(cx - 1.25 + i * .36, .6);
-      c.add(m, { delay: d + i * .03, type: 'drop', name: 'crunchy', at: [0, .24, .1] });
-    }
-    d += .3;
-    // wasabi + ginger on the left end
-    const was = new T.Mesh(new T.SphereGeometry(.16, 16, 12), std(0x8bc34a, .85)); was.scale.set(1, .7, 1.1); was.position.set(-1.5, top + .08, -.45);
-    c.add(was, { delay: d, type: 'pop', name: 'wasabi', at: [0, .1, 0] });
-    const gm = std(0xffb3b8, .5, 0, { side: T.DoubleSide });
-    for (let i = 0; i < 5; i++) { const s = new T.Mesh(new T.CircleGeometry(.14, 16), gm);
-      s.position.set(-1.5 + (rnd() - .5) * .12, top + .05 + i * .03, .25 + (rnd() - .5) * .15); s.rotation.set(-1.2 + rnd() * .5, rnd() * 3, rnd() * .4);
-      c.add(s, { delay: d + .05 + i * .04, type: 'pop', name: 'ginger', at: [0, 0, 0] }); }
-    // soy dish + chopsticks
-    const dish = new T.Mesh(lathe([[.001, 0], [.3, 0], [.42, .12], [.39, .12], [.27, .03], [.001, .03]], 40), std(0x161616, .25));
-    dish.position.set(1.55, 0, 1.35); c.add(dish, { delay: d + .2, type: 'pop' });
-    const soy = new T.Mesh(new T.CircleGeometry(.36, 32), phys({ color: 0x2a0f04, roughness: .05, clearcoat: 1 }));
-    soy.rotation.x = -Math.PI / 2; soy.position.set(1.55, .08, 1.35); c.add(soy, { delay: d + .35, type: 'pop', name: 'soy', at: [.2, 0, 0] });
-    const cm = std(0x2b1a12, .5);
-    [-.06, .06].forEach((dz, i) => { const s = new T.Mesh(new T.CylinderGeometry(.018, .03, 2.1, 8), cm);
-      s.rotation.z = Math.PI / 2; s.rotation.y = .08 * (i ? 1 : -1); s.position.set(-.3, .04, 1.25 + dz);
-      c.add(s, { delay: d + .3 + i * .05, type: 'drop', name: 'chopsticks', at: [0, .5, 0] }); });
-  },
-
-  rolls(c) {
-    const plate = new T.Mesh(lathe([[.001, 0], [1.5, 0], [1.75, .14], [1.7, .16], [1.45, .06], [.001, .06]], 72), std(0xf6f3ee, .25));
-    c.add(plate, { delay: 0, type: 'pop', name: 'plate', at: [1.62, .12, .5] });
-    const panko = std(0xffffff, .95, 0, { map: texSpeckle('panko', '#c9862f', '#7a4410') });
-    const rice = std(0xfbf8f0, .9), cream = std(0xfff6e8, .7), sal = std(0xff7f50, .45);
-    const mayo = phys({ color: 0xff7a24, roughness: .25, clearcoat: .8 });
-    const d = .25;
-    for (let i = 0; i < 8; i++) {
-      const a = i / 8 * Math.PI * 2 + .2, r = i % 2 ? 1.04 : .98;
-      const g = new T.Group();
-      const body = new T.Mesh(new T.CylinderGeometry(.27, .29, .3, 28), panko); body.position.y = .15; g.add(body);
-      for (let k = 0; k < 16; k++) { // rough panko crumbs
-        const b = new T.Mesh(new T.IcosahedronGeometry(.03 + rnd() * .025, 0), panko), aa = rnd() * 7;
-        b.position.set(Math.cos(aa) * .285, .04 + rnd() * .23, Math.sin(aa) * .285); b.rotation.set(rnd() * 3, rnd() * 3, 0); g.add(b);
-      }
-      const face = new T.Mesh(new T.CircleGeometry(.235, 28), rice); face.rotation.x = -Math.PI / 2; face.position.y = .302; g.add(face);
-      const nori = new T.Mesh(new T.RingGeometry(.13, .16, 28), std(0x16201a, .7, 0, { side: T.DoubleSide })); nori.rotation.x = -Math.PI / 2; nori.position.y = .304; g.add(nori);
-      const fs = new T.Mesh(new T.CircleGeometry(.13, 20, 0, Math.PI), sal); fs.rotation.x = -Math.PI / 2; fs.position.y = .305; g.add(fs);
-      const fc = new T.Mesh(new T.CircleGeometry(.13, 20, Math.PI, Math.PI), cream); fc.rotation.x = -Math.PI / 2; fc.position.y = .305; g.add(fc);
-      const dollop = new T.Mesh(new T.SphereGeometry(.12, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), mayo); dollop.scale.set(1, .8, 1); dollop.position.set(.04, .3, -.02); g.add(dollop);
-      const tip = new T.Mesh(new T.ConeGeometry(.05, .1, 12), mayo); tip.position.set(.04, .42, -.02); g.add(tip);
-      g.position.set(Math.cos(a) * r, .06, Math.sin(a) * r); g.rotation.y = -a;
-      c.add(g, { delay: d + i * .07, type: 'drop' });
-      if (i === 2) { c.part('crunch', body, [0, -.02, .3]); c.part('filling', fs, [0, 0, 0]); c.part('mayo', tip, [0, .05, 0]); }
-    }
-    const gm = std(0xffb3b8, .5, 0, { side: T.DoubleSide }); // pickled ginger in the middle
-    for (let i = 0; i < 5; i++) {
-      const s2 = new T.Mesh(new T.CircleGeometry(.17, 16), gm);
-      s2.position.set((rnd() - .5) * .15, .1 + i * .03, (rnd() - .5) * .15); s2.rotation.set(-1.2 + rnd() * .5, rnd() * 3, rnd() * .4);
-      c.add(s2, { delay: d + .7 + i * .04, type: 'pop' });
-    }
-  },
-
   layeredShot(c) {
     const matTex = canvasTex('barmat', 256, 256, (x, w) => {
       x.fillStyle = '#161616'; x.fillRect(0, 0, w, w); x.fillStyle = '#303030';
@@ -683,125 +999,273 @@ const BUILDERS = {
     c.add(blue, { parent: cg, delay: 1.3, type: 'fill', name: 'blue', at: [.26, (top - split) * .6, .14] });
   },
 
+  rolls(c, o) {
+    const style = o.style || 'crunchy', n = o.n || 8;
+    const plate = new T.Mesh(lathe([[.001, 0], [1.5, 0], [1.75, .14], [1.7, .16], [1.45, .06], [.001, .06]], 72), std(0xf6f3ee, .25));
+    c.add(plate, { delay: 0, type: 'pop', name: 'plate', at: [1.62, .12, .5] });
+    const rice = std(0xfbf8f0, .9), noriM = std(0x16201a, .7, 0, { side: T.DoubleSide });
+    const sesameRice = std(0xffffff, .9, 0, { map: texSpeckle('sesame', '#fbf8f0', '#cdb88a') });
+    const panko = std(0xffffff, .95, 0, { map: texSpeckle('panko', '#c9862f', '#7a4410') });
+    const fillCol = { saumon: 0xff7f50, crevettes: 0xff9f86, poulet: 0xe7c89a }[o.fill] || 0xff7f50;
+    const fillM = o.fill === 'crevettes' ? std(0xffffff, .45, 0, { map: texStripes('shrimp', '#ffb39a', '#ff6a3d', 4) }) : o.fill === 'saumon' ? std(0xffffff, .45, 0, { map: texSalmon() }) : std(fillCol, .6);
+    const cream = std(0xfff6e8, .7), mayo = phys({ color: 0xff7a24, roughness: .25, clearcoat: .8 });
+    const d = .25;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + .2, r = 1.0;
+      const g = new T.Group(); let outer;
+      if (style === 'maki') {
+        outer = new T.Mesh(new T.CylinderGeometry(.27, .27, .32, 28), noriM); outer.position.y = .16; g.add(outer);
+        const face = new T.Mesh(new T.CircleGeometry(.255, 28), rice); face.rotation.x = -Math.PI / 2; face.position.y = .321; g.add(face);
+        const f = new T.Mesh(new T.CircleGeometry(.11, 20), fillM); f.rotation.x = -Math.PI / 2; f.position.y = .323; g.add(f);
+        if (i === 2) { c.part('nori', outer, [0, 0, .28]); c.part('rice', face, [.17, 0, .05]); c.part('filling', f, [0, 0, 0]); }
+      } else if (style === 'california') {
+        outer = new T.Mesh(new T.CylinderGeometry(.29, .29, .3, 28), sesameRice); outer.position.y = .15; g.add(outer);
+        const face = new T.Mesh(new T.CircleGeometry(.285, 28), rice); face.rotation.x = -Math.PI / 2; face.position.y = .301; g.add(face);
+        const ring = new T.Mesh(new T.RingGeometry(.15, .175, 28), noriM); ring.rotation.x = -Math.PI / 2; ring.position.y = .303; g.add(ring);
+        const f = new T.Mesh(new T.CircleGeometry(.15, 20), fillM); f.rotation.x = -Math.PI / 2; f.position.y = .304; g.add(f);
+        if (i === 2) { c.part('rice', outer, [0, 0, .3]); c.part('nori', ring, [.16, 0, 0]); c.part('filling', f, [0, 0, 0]); }
+      } else {
+        outer = new T.Mesh(new T.CylinderGeometry(.27, .29, .3, 28), panko); outer.position.y = .15; g.add(outer);
+        for (let k = 0; k < 16; k++) { const b = new T.Mesh(new T.IcosahedronGeometry(.03 + rnd() * .025, 0), panko), aa = rnd() * 7;
+          b.position.set(Math.cos(aa) * .285, .04 + rnd() * .23, Math.sin(aa) * .285); b.rotation.set(rnd() * 3, rnd() * 3, 0); g.add(b); }
+        const face = new T.Mesh(new T.CircleGeometry(.235, 28), rice); face.rotation.x = -Math.PI / 2; face.position.y = .302; g.add(face);
+        const nori = new T.Mesh(new T.RingGeometry(.13, .16, 28), noriM); nori.rotation.x = -Math.PI / 2; nori.position.y = .304; g.add(nori);
+        const fs = new T.Mesh(new T.CircleGeometry(.13, 20, 0, Math.PI), fillM); fs.rotation.x = -Math.PI / 2; fs.position.y = .305; g.add(fs);
+        const fc = new T.Mesh(new T.CircleGeometry(.13, 20, Math.PI, Math.PI), cream); fc.rotation.x = -Math.PI / 2; fc.position.y = .305; g.add(fc);
+        const dollop = new T.Mesh(new T.SphereGeometry(.12, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), mayo); dollop.scale.set(1, .8, 1); dollop.position.set(.04, .3, -.02); g.add(dollop);
+        const tip = new T.Mesh(new T.ConeGeometry(.05, .1, 12), mayo); tip.position.set(.04, .42, -.02); g.add(tip);
+        if (i === 2) { c.part('crunch', outer, [0, -.02, .3]); c.part('filling', fs, [0, 0, 0]); c.part('mayo', tip, [0, .05, 0]); }
+      }
+      g.position.set(Math.cos(a) * r, .06, Math.sin(a) * r); g.rotation.y = -a;
+      c.add(g, { delay: d + i * .07, type: 'drop' });
+    }
+    const gm = std(0xffb3b8, .5, 0, { side: T.DoubleSide }); // pickled ginger in the middle
+    for (let i = 0; i < 5; i++) {
+      const s2 = new T.Mesh(new T.CircleGeometry(.17, 16), gm);
+      s2.position.set((rnd() - .5) * .15, .1 + i * .03, (rnd() - .5) * .15); s2.rotation.set(-1.2 + rnd() * .5, rnd() * 3, rnd() * .4);
+      c.add(s2, { delay: d + .7 + i * .04, type: 'pop', name: 'ginger', at: [0, 0, 0] });
+    }
+  },
+
   pizza(c, o) {
-    const v = o.variant, R = 1.55, N = 8;
+    const R = 1.55, N = 8;
     const board = new T.Mesh(new T.CylinderGeometry(R + .25, R + .25, .1, 64), std(0xffffff, .6, 0, { map: texWood() }));
     board.position.y = .05; c.add(board, { delay: 0, type: 'pop' });
-    const dough = std(0xedc48c, .85), crustM = std(0xc98a3f, .7), sauceCol = v === 'fromages' || v === 'olives' ? 0xb8321c : v === 'ail' ? 0xf4ead0 : 0xe8c9a0;
-    const sauceM = std(sauceCol, .5);
-    const cheeseMats = v === 'fromages'
-      ? [std(0xfff1d0, .45), std(0xffffff, .5, 0, { map: texGorgonzola() }), std(0xf8d76d, .4), std(0xf0c060, .7, 0, { map: texSpeckle('parm', '#f2cf7a', '#c79436') })]
+    const dough = std(0xedc48c, .85), crustM = std(0xc98a3f, .7);
+    const sauceM = std(o.sauce === 'creme' ? 0xf4ead0 : 0xb8321c, .5);
+    const cheeseMats = o.fromages
+      ? [std(0xfff1d0, .45), std(0xffffff, .5, 0, { map: texGorgonzola() }), std(0xfbf3e0, .55), std(0xf0c060, .7, 0, { map: texSpeckle('parm', '#f2cf7a', '#c79436') })]
       : [std(0xfff0c8, .45)];
+    const TOP = {
+      basil: () => { const m = new T.Mesh(new T.SphereGeometry(.14, 14, 8), std(0x2f8f2f, .45)); m.scale.set(1, .12, .6); return m; },
+      pepper: t => { const m = new T.Mesh(new T.TorusGeometry(.12, .035, 6, 14, Math.PI * .9), std(t.col, .35)); m.rotation.x = -Math.PI / 2; m.scale.z = .5; return m; },
+      zucchini: () => { const m = new T.Mesh(new T.CylinderGeometry(.11, .11, .03, 20), [std(0x2f6b2a, .5), std(0xe8eab0, .55), std(0xe8eab0, .55)]); return m; },
+      onion: () => { const m = new T.Mesh(new T.TorusGeometry(.11, .02, 6, 18, Math.PI * 1.2), std(0xb07ab0, .5)); m.rotation.x = -Math.PI / 2; return m; },
+      tuna: () => lump(.07, std(0xc9a07a, .7), 1.2, .5, 1),
+      pepperoni: () => new T.Mesh(new T.CylinderGeometry(.15, .15, .025, 24), std(0xffffff, .45, 0, { map: texSpeckle('pepperoni', '#b5281c', '#f0b0a0') })),
+      mushroom: () => new T.Mesh(new T.CylinderGeometry(.1, .1, .03, 16, 1, false, 0, Math.PI), std(0xcfb08a, .7)),
+      chicken: () => lump(.08, std(0xe9cfa0, .7), 1.3, .5, 1),
+      brie: () => { const m = new T.Mesh(new T.CylinderGeometry(.22, .22, .05, 12, 1, false, 0, .7), [std(0xfaf6ec, .9), std(0xf6e7b8, .5), std(0xf6e7b8, .5)]); return m; },
+      mince: () => lump(.05, meatM(), 1, .7, 1),
+      hot: () => { const m = new T.Mesh(new T.SphereGeometry(.05, 10, 8), phys({ color: 0xc0201a, roughness: .2, clearcoat: .8 })); m.scale.y = .4; return m; },
+    };
     const len = Math.PI * 2 / N;
     for (let i = 0; i < N; i++) {
       const outer = new T.Group(), sl = new T.Group(); outer.add(sl);
       const th0 = i * len + .006, tl = len - .012;
       const base = new T.Mesh(new T.CylinderGeometry(R - .08, R - .08, .08, 10, 1, false, th0, tl), dough); base.position.y = .14; sl.add(base);
       const sauce = new T.Mesh(new T.CylinderGeometry(R - .16, R - .16, .02, 10, 1, false, th0, tl), sauceM); sauce.position.y = .19; sl.add(sauce);
-      const cm = cheeseMats[v === 'fromages' ? Math.floor(i / 2) : 0];
-      const cr = v === 'olives' ? R - .42 : R - .22;
-      const cheese = new T.Mesh(new T.CylinderGeometry(cr, cr, .03, 10, 1, false, th0, tl), cm); cheese.position.y = .21; sl.add(cheese);
+      const cr = o.fromages ? R - .22 : R - .36;
+      const cheese = new T.Mesh(new T.CylinderGeometry(cr, cr, .03, 10, 1, false, th0, tl), cheeseMats[o.fromages ? Math.floor(i / 2) : 0]); cheese.position.y = .21; sl.add(cheese);
       const tg = new T.TorusGeometry(R - .12, .11, 10, 10, tl); tg.rotateX(-Math.PI / 2);
       const crust = new T.Mesh(tg, crustM); crust.rotation.y = th0 - Math.PI / 2; crust.position.y = .17; sl.add(crust);
       const mid = th0 + tl / 2, dir = V(Math.sin(mid), 0, Math.cos(mid));
-      const put = (mesh, r, y) => { const a = th0 + .06 + rnd() * (tl - .12); mesh.position.set(Math.sin(a) * r, y, Math.cos(a) * r); sl.add(mesh); return mesh; };
-      if (v === 'fromages') {
-        c.part('cheese' + Math.floor(i / 2), cheese, [Math.sin(mid) * R * .55, .02, Math.cos(mid) * R * .55]);
-        for (let k = 0; k < 2; k++) { const ol = new T.Mesh(new T.TorusGeometry(.05, .025, 8, 16), std(0x1a1a1a, .3)); ol.rotation.x = -Math.PI / 2; put(ol, .4 + rnd() * .9, .235); }
-      }
-      if (v === 'olives') {
-        if (i === 2) c.part('cheese0', cheese, [Math.sin(mid) * R * .5, .02, Math.cos(mid) * R * .5]);
-        for (let k = 0; k < 4; k++) { const ol = new T.Mesh(new T.TorusGeometry(.055, .03, 10, 18), std(0x15100f, .25)); ol.rotation.x = -Math.PI / 2; put(ol, .25 + rnd() * 1.05, .24);
-          if (i === 4 && k === 0) c.part('olive', ol, [0, .03, 0]); }
-      }
-      if (v === 'stroganoff') {
-        for (let k = 0; k < 4; k++) { const b = new T.Mesh(new T.BoxGeometry(.24, .05, .08), std(0x6b3a22, .7)); b.rotation.y = rnd() * 3; put(b, .3 + rnd() * 1, .245);
-          if (i === 2 && k === 0) c.part('beef', b, [0, .03, 0]); }
-        for (let k = 0; k < 3; k++) { const m = new T.Mesh(new T.CylinderGeometry(.1, .1, .03, 16, 1, false, 0, Math.PI), std(0xcfb08a, .7)); m.rotation.set(0, rnd() * 3, 0); put(m, .3 + rnd() * 1, .245);
-          if (i === 5 && k === 0) c.part('mushroom', m, [0, .02, 0]); }
-      }
-      if (v === 'ail') {
-        for (let k = 0; k < 3; k++) { const g = new T.Mesh(new T.SphereGeometry(.07, 12, 8), std(0xf3e2b5, .4)); g.scale.set(1, .6, 1.5); g.rotation.y = rnd() * 3; put(g, .3 + rnd() * 1, .25);
-          if (i === 1 && k === 0) c.part('garlic', g, [0, .04, 0]); }
-      }
-      if (v === 'olives' && i === 7) c.part('sauce', sauce, [Math.sin(mid) * (R - .25), .01, Math.cos(mid) * (R - .25)]);
-      if (v !== 'fromages' && v !== 'olives') {
-        for (let k = 0; k < 8; k++) { const p = new T.Mesh(new T.BoxGeometry(.035, .01, .035), std(0x2e7d32, .6)); p.rotation.y = rnd() * 3; put(p, .2 + rnd() * 1.1, .25);
-          if (i === 6 && k === 0) c.part('parsley', p, [0, 0, 0]); }
-        if (i === 7) c.part('sauce', sauce, [Math.sin(mid) * (R - .2), .01, Math.cos(mid) * (R - .2)]);
-      }
+      const put = (mesh, r, y) => { const a = th0 + .08 + rnd() * (tl - .16); mesh.position.set(Math.sin(a) * r, y, Math.cos(a) * r); mesh.rotation.y += rnd() * 3; sl.add(mesh); return mesh; };
+      if (o.fromages) c.part('cheese' + Math.floor(i / 2), cheese, [Math.sin(mid) * R * .55, .02, Math.cos(mid) * R * .55]);
+      else if (i === 2) c.part('cheese0', cheese, [Math.sin(mid) * R * .5, .02, Math.cos(mid) * R * .5]);
+      (o.top || []).forEach((t, ti) => {
+        if (t.k === 'basil' && i % 2 === 0) return;
+        for (let k = 0; k < t.n; k++) { const m = put(TOP[t.k](t), .3 + rnd() * (cr - .4), .24 + ti * .004);
+          if (t.part && i === 3 + (ti % 4) && k === 0) c.part(t.part, m, [0, .03, 0]); }
+      });
+      if (i === 7) c.part('sauce', sauce, [Math.sin(mid) * (R - .25), .01, Math.cos(mid) * (R - .25)]);
       if (i === 3) c.part('crust', crust, [R - .12, .1, 0]);
       c.add(outer, { delay: .15 + i * .07, type: 'drop' });
       if (i === 0) {
         c.part('slice', sl, [Math.sin(mid) * R * .7, .3, Math.cos(mid) * R * .7]);
-        // the "pulled" slice: slides out and lifts once the pizza is built
-        let t = 0;
+        let t = 0; // the "pulled" slice slides out once the pizza is built
         c.updaters.push((dt, buildT) => { if (buildT < 1.6) return; t += dt;
           const e = easeInOut(clamp(t / 1.2, 0, 1)); sl.position.copy(dir).multiplyScalar(e * .45); sl.position.y = e * .12 + Math.sin(t * 1.5) * .015 * e; sl.rotation.x = -e * .05; });
       }
     }
   },
 
-  hotballs(c) {
-    const board = new T.Mesh(new T.CylinderGeometry(1.75, 1.75, .1, 64), std(0xffffff, .6, 0, { map: texWood() })); board.position.y = .05;
-    c.add(board, { delay: 0, type: 'pop' });
-    const iron = std(0x232326, .55, .6);
-    const pan = new T.Mesh(lathe([[.001, 0], [1.2, 0], [1.38, .1], [1.42, .42], [1.34, .42], [1.3, .15], [1.15, .1], [.001, .1]], 64), iron);
-    pan.position.y = .1; c.add(pan, { delay: .1, type: 'drop', name: 'skillet', at: [1.4, .3, .2] });
-    const handle = new T.Mesh(new T.BoxGeometry(1.1, .1, .22), iron); handle.position.set(1.9, .42, 0); handle.rotation.z = .12;
-    c.add(handle, { delay: .15, type: 'drop' });
-    const cheeseM = phys({ color: 0xf5b52e, roughness: .25, clearcoat: .8, transparent: true, opacity: .96 });
-    const pool = new T.Mesh(new T.CylinderGeometry(1.26, 1.26, .05, 48), cheeseM); pool.position.y = .23;
-    c.add(pool, { delay: .4, type: 'fill' });
-    const ballM = std(0xffffff, .85, 0, { map: texSpeckle('meat', '#6e3b22', '#2a140a') });
-    const spots = [[0, 0], [.62, .1], [-.6, .15], [.25, -.58], [-.3, -.55], [.3, .6], [-.28, .62]];
-    spots.forEach(([x, z], i) => {
-      const g = new T.Group();
-      const b = new T.Mesh(new T.SphereGeometry(.3, 28, 20), ballM); g.add(b);
-      const drape = new T.Mesh(new T.SphereGeometry(.315, 28, 14, 0, Math.PI * 2, 0, 1.15 + rnd() * .3), cheeseM); drape.rotation.set((rnd() - .5) * .4, 0, (rnd() - .5) * .4); g.add(drape);
-      g.position.set(x, .5, z);
-      c.add(g, { delay: .6 + i * .08, type: 'drop' });
-      if (i === 1) { c.part('ball', b, [.2, -.15, .2]); c.part('raclette', drape, [0, .31, 0]); }
+  shot(c, o) {
+    barMat(c);
+    const def = GLASSES.shot, sc = o.big ? 2.5 : 1.9, cg = new T.Group(); cg.position.y = .06; cg.scale.set(sc, o.big ? sc * 1.25 : sc, sc); c.g.add(cg);
+    const gm = glassMat(); if (o.frost) { gm.roughness = .35; gm.color.set(0xf4fbff); }
+    const g = c.add(new T.Mesh(glassGeo(def), gm), { parent: cg, delay: .15, type: 'drop', name: 'glass', at: [-.39, .75, .08] });
+    g.userData.noShadow = true;
+    const y0 = def.inner[0][1], fillY = .8;
+    const liq = new T.Mesh(liquidGeo(def, fillY, o.liquid), liquidMat()); liq.position.y = y0; liq.renderOrder = 1;
+    c.add(liq, { parent: cg, delay: .6, type: 'fill', name: 'liquidTop', at: [.25, (fillY - y0) * .8, .15] });
+    let d = 1.2;
+    (o.extras || []).forEach(x => {
+      if (x === 'salt') {
+        const s = new T.Mesh(new T.ConeGeometry(.28, .16, 24), std(0xffffff, .95, 0, { map: texSpeckle('salt', '#f4f4f0', '#c9c9c4') }));
+        s.position.set(-.95, .14, .35); c.add(s, { delay: d, type: 'pop', name: 'salt', at: [0, .06, 0] }); d += .15;
+      }
+      if (x === 'lime') {
+        const w = new T.Mesh(new T.CylinderGeometry(.32, .32, .16, 24, 1, false, 0, Math.PI),
+          [std(0x3d8a1e, .5), std(0xffffff, .45, 0, { map: texCitrus('lime', '#7ccf3a', '#d8f59a', '#3d8a1e') }), std(0xffffff, .45, 0, { map: texCitrus('lime', '#7ccf3a', '#d8f59a', '#3d8a1e') })]);
+        w.rotation.set(Math.PI / 2, 0, .3); w.position.set(.95, .08, .45);
+        c.add(w, { delay: d, type: 'drop', name: 'lime', at: [0, 0, .1] }); d += .15;
+      }
+      if (x === 'beans') {
+        const mat = std(0x2b160b, .35);
+        [[-.08, .03], [.06, -.06], [.07, .08]].forEach(([x2, z], i) => {
+          const b = new T.Mesh(new T.SphereGeometry(.045, 14, 10), mat); b.scale.set(1, .6, 1.5);
+          b.position.set(x2, fillY + .02, z); b.rotation.y = i * 1.3;
+          c.add(b, { parent: cg, delay: d + i * .08, type: 'drop', name: 'beans', at: [0, .04, 0] });
+        });
+      }
     });
-    const pm = std(0x2e7d32, .6);
-    for (let k = 0; k < 26; k++) { const p = new T.Mesh(new T.BoxGeometry(.04, .012, .04), pm);
-      const [x, z] = spots[k % spots.length]; p.position.set(x + (rnd() - .5) * .3, .82 + rnd() * .02, z + (rnd() - .5) * .3); p.rotation.y = rnd() * 3;
-      c.add(p, { delay: 1.4 + k * .01, type: 'drop' }); if (k === 0) c.part('parsley', p, [0, 0, 0]); }
-    // steam
-    const N = 40, pos = new Float32Array(N * 3), life = [];
-    for (let i = 0; i < N; i++) { pos.set([(rnd() - .5) * 1.8, .8 + rnd() * 1.4, (rnd() - .5) * 1.8], i * 3); life.push(rnd()); }
-    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
-    const steam = new T.Points(geo, new T.PointsMaterial({ size: .5, transparent: true, opacity: .16, depthWrite: false,
-      map: texRadial('puff', [[0, 'rgba(255,255,255,.9)'], [1, 'rgba(255,255,255,0)']]) }));
-    c.add(steam, { delay: 1.6, type: 'pop' });
-    c.updaters.push(dt => { const p = geo.attributes.position; for (let i = 0; i < N; i++) { let y = p.getY(i) + dt * .35; if (y > 2.4) y = .8; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(y * 3 + i) * dt * .05); } p.needsUpdate = true; });
   },
 
-  board(c) {
-    const wood = std(0xffffff, .6, 0, { map: texWood() });
-    const b = new T.Mesh(new T.BoxGeometry(3.4, .14, 1.7), wood); b.position.y = .07;
-    c.add(b, { delay: 0, type: 'pop', name: 'board', at: [-1.6, .07, .6] });
-    const h = new T.Mesh(new T.BoxGeometry(.7, .14, .35), wood); h.position.set(2.0, .07, 0); c.add(h, { delay: .05, type: 'pop' });
-    const ceramic = std(0xf2efe8, .3);
-    const bowlGeo = () => lathe([[.001, 0], [.3, 0], [.46, .26], [.42, .26], [.28, .05], [.001, .05]], 40);
-    const ob = new T.Mesh(bowlGeo(), ceramic); ob.position.set(-1.05, .14, -.3); c.add(ob, { delay: .2, type: 'drop' });
-    for (let i = 0; i < 12; i++) { const o = new T.Mesh(new T.SphereGeometry(.09, 14, 10), std(i % 3 ? 0x6b7a1e : 0x2a1a22, .25)); o.scale.set(1, .85, 1.25);
-      const a = rnd() * 7, r = rnd() * .26; o.position.set(-1.05 + Math.cos(a) * r, .26 + rnd() * .1, -.3 + Math.sin(a) * r); o.rotation.y = rnd() * 3;
-      c.add(o, { delay: .45 + i * .03, type: 'drop', name: 'olives', at: [0, .08, 0] }); }
-    const hb = new T.Mesh(bowlGeo(), ceramic); hb.scale.setScalar(.75); hb.position.set(.95, .14, -.4); c.add(hb, { delay: .3, type: 'drop' });
-    const har = new T.Mesh(new T.CylinderGeometry(.3, .25, .12, 32), phys({ color: 0xb3200e, roughness: .3, clearcoat: .6 })); har.position.set(.95, .26, -.4);
-    c.add(har, { delay: .9, type: 'fill', name: 'harissa', at: [0, .12, 0] });
-    const oil = new T.Mesh(new T.CircleGeometry(.12, 20), phys({ color: 0xc9a227, roughness: .05, clearcoat: 1 })); oil.rotation.x = -Math.PI / 2; oil.position.set(.98, .325, -.38);
-    c.add(oil, { delay: 1.2, type: 'pop' });
-    const chM = std(0xf6d27a, .55);
-    for (let i = 0; i < 7; i++) { const s = .2 + rnd() * .04, m = new T.Mesh(new T.BoxGeometry(s, s, s), chM);
-      m.position.set(-.15 + (i % 4) * .24, .14 + s / 2 + (i > 3 ? s : 0), .35 + (i > 3 ? -.12 : 0)); m.rotation.y = rnd() * .6;
-      c.add(m, { delay: 1.0 + i * .05, type: 'drop', name: 'cheese', at: [0, s / 2, 0] }); }
-    const crumb = std(0xf3dcae, .9), crustB = std(0xa86a2c, .7);
-    for (let i = 0; i < 4; i++) { const g = new T.Group();
-      const sl = new T.Mesh(new T.CylinderGeometry(.32, .32, .1, 24), [crustB, crumb, crumb]); sl.scale.set(1, 1, .7); g.add(sl);
-      g.position.set(1.15 + i * .14, .2 + i * .02, .4); g.rotation.set(0, 0, .45); c.add(g, { delay: 1.4 + i * .07, type: 'drop', name: 'bread', at: [0, .06, 0] }); }
+  bottle(c, o) {
+    coaster(c);
+    // the glass, poured, on the coaster
+    const def = GLASSES[o.glass], cg = new T.Group(); cg.position.set(.15, .05, .15); c.g.add(cg);
+    const rim = def.outer[def.outer.length - 1], y0 = def.inner[0][1], fillY = y0 + (rim[1] - y0) * (o.fill ?? .5);
+    const glass = c.add(new T.Mesh(glassGeo(def), glassMat()), { parent: cg, delay: .9, type: 'drop', name: 'glass', at: [rim[0] * .9, rim[1] * .85, rim[0] * .3] });
+    glass.userData.noShadow = true;
+    const liq = new T.Mesh(liquidGeo(def, fillY, o.liquid), liquidMat()); liq.position.y = y0; liq.renderOrder = 1;
+    c.add(liq, { parent: cg, delay: 1.4, type: 'fill' });
+    const h = fillY - y0;
+    c.part('liquidTop', liq, [innerR(def, fillY - .05) * .7, h * .85, innerR(def, fillY - .05) * .5]);
+    const gx = { cg, def, rimR: rim[0], rimY: rim[1], y0, fillY };
+    let d = 1.9;
+    if (o.ice) { const im = iceMat(); for (let i = 0; i < o.ice; i++) { const s = .26, m = new T.Mesh(new T.BoxGeometry(s, s, s), im);
+      m.position.set((i - .5) * .2, y0 + s * .55 + i * .12, (rnd() - .5) * .1); m.rotation.set(rnd() * .5, rnd() * 3, rnd() * .5); m.renderOrder = 2;
+      c.add(m, { parent: cg, delay: d + i * .08, type: 'drop', name: 'ice', at: [0, s * .4, s * .4] }); } d += .3; }
+    if (o.foam) GARNISH.foamhead(c, gx, d);
+    if (o.bubbles) GARNISH.bubbles(c, gx, d);
+
+    // the bottle beside it
+    const bg = new T.Group(); bg.position.set(-1.25, 0, -.35); c.g.add(bg);
+    const P = BOTTLES[o.shape];
+    let body;
+    if (o.shape === 'square') {
+      body = new T.Group();
+      const shell = new T.Mesh(new T.BoxGeometry(.9, 1.9, .9, 2, 2, 2), glassMat()); shell.position.y = .95; shell.userData.noShadow = true; body.add(shell);
+      const inner = new T.Mesh(new T.BoxGeometry(.8, 1.5, .8), std(o.liquid[0], .2)); inner.position.y = .8; body.add(inner);
+      const neck = new T.Mesh(lathe([[.45, 0], [.2, .25], [.17, .7], [.001, .7]], 32), glassMat()); neck.position.y = 1.9; neck.userData.noShadow = true; body.add(neck);
+      const cap = new T.Mesh(new T.CylinderGeometry(.2, .2, .32, 32), std(0x111111, .4)); cap.position.y = 2.72; body.add(cap);
+      const label = new T.Mesh(new T.BoxGeometry(.92, .7, .92), std(0x161616, .6));
+      label.position.y = .95; label.scale.set(1, 1, .98); body.add(label);
+    } else {
+      const transparent = o.shape === 'spirit' || o.shape === 'water' || o.clear;
+      const shellMat = transparent ? glassMat() : phys({ color: o.tint, roughness: .08, metalness: 0, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.6 });
+      if (transparent && o.tint) shellMat.color.set(o.tint).lerp(new T.Color(0xffffff), .55);
+      body = new T.Group();
+      const shell = new T.Mesh(lathe(P, 56), shellMat); shell.userData.noShadow = transparent; body.add(shell);
+      if (transparent) {
+        const top = P[3][1] * .95, r = P[3][0] * .93;
+        const inner = new T.Mesh(lathe([[.001, .05], [r, .05], [r, top], [.001, top]], 40), liquidMat());
+        const cols = [], cc = new T.Color(o.liquid[0]); for (let i = 0; i < inner.geometry.attributes.position.count; i++) cols.push(cc.r, cc.g, cc.b);
+        inner.geometry.setAttribute('color', new T.Float32BufferAttribute(cols, 3)); body.add(inner);
+      }
+      const labH = o.shape === 'wine' ? [.45, 1.35] : o.shape === 'beer' ? [.35, .95] : o.shape === 'water' ? [.5, 1.0] : [.4, 1.2];
+      const lr = P[2][0] + .006;
+      const label = new T.Mesh(new T.CylinderGeometry(lr, lr, labH[1] - labH[0], 48, 1, true, -1.1, 2.2), std(o.shape === 'wine' ? 0xf4ead4 : 0xfff6e2, .8, 0, { side: T.DoubleSide }));
+      label.position.y = (labH[0] + labH[1]) / 2; body.add(label);
+      const band = new T.Mesh(new T.CylinderGeometry(lr + .002, lr + .002, .08, 48, 1, true, -1.1, 2.2), std(0xfd0760, .5, 0, { side: T.DoubleSide }));
+      band.position.y = labH[1] - .12; body.add(band);
+      const topY = P[P.length - 2][1], neckR = P[P.length - 2][0];
+      const cap = new T.Mesh(new T.CylinderGeometry(neckR + .015, neckR + .015, o.shape === 'wine' ? .45 : .12, 32),
+        std(o.shape === 'wine' ? 0x5a0a1e : o.shape === 'beer' ? 0xd9b100 : 0x1b4fa0, .35, .6));
+      cap.position.y = topY - (o.shape === 'wine' ? .2 : 0); body.add(cap);
+    }
+    c.add(body, { parent: bg, delay: .1, type: 'drop', name: 'bottle', at: o.shape === 'square' ? [-.45, 1.1, .3] : [-.35, 1.0, .25] });
+
+    if (o.bucket) {
+      const steel = std(0xc8ccd0, .25, .9);
+      const bk = new T.Mesh(lathe([[.001, 0], [.55, 0], [.68, 1.0], [.72, 1.02], [.7, 1.06], [.64, 1.04], [.52, .08], [.001, .08]], 48), steel);
+      bk.position.set(1.65, 0, -.9); c.add(bk, { delay: .4, type: 'drop', name: 'bucket', at: [.6, .9, .2] });
+      const im = iceMat();
+      for (let i = 0; i < 9; i++) { const s = .24, m = new T.Mesh(new T.BoxGeometry(s, s, s), im);
+        const a = i * .8, r = .3 * Math.sqrt((i + 1) / 9);
+        m.position.set(1.65 + Math.cos(a) * r, .9 + (i % 3) * .05, -.9 + Math.sin(a) * r); m.rotation.set(rnd(), rnd() * 3, rnd());
+        c.add(m, { delay: .9 + i * .04, type: 'drop' }); }
+    }
   },
+
+  cup(c) {
+    const ceramic = std(0xfbfaf6, .22);
+    const saucer = new T.Mesh(lathe([[.001, 0], [.6, 0], [.95, .1], [.92, .12], [.58, .05], [.001, .05]], 64), ceramic);
+    c.add(saucer, { delay: 0, type: 'pop', name: 'saucer', at: [-.9, .1, .3] });
+    const cupG = new T.Group(); cupG.position.y = .05; c.g.add(cupG);
+    const cup = new T.Mesh(lathe([[.001, 0], [.3, 0], [.36, .06], [.44, .45], [.46, .62], [.42, .62], [.4, .47], [.32, .12], [.001, .12]], 56), ceramic);
+    c.add(cup, { parent: cupG, delay: .2, type: 'drop', name: 'cup', at: [-.44, .35, .15] });
+    const hg = new T.TorusGeometry(.17, .045, 12, 24, Math.PI * 1.3); const handle = new T.Mesh(hg, ceramic);
+    handle.position.set(.5, .37, 0); handle.rotation.z = -Math.PI * .65; c.add(handle, { parent: cupG, delay: .3, type: 'drop' });
+    const coffee = new T.Mesh(new T.CircleGeometry(.405, 40), std(0xffffff, .25, 0, { map: texRadial('crema', [[0, '#d49a5c'], [.55, '#b8773b'], [.9, '#5a2c10'], [1, '#2b1206']]) }));
+    coffee.rotation.x = -Math.PI / 2; coffee.position.y = .56; c.add(coffee, { parent: cupG, delay: .7, type: 'fill', name: 'crema', at: [.1, 0, .1] });
+    const spoon = new T.Mesh(new T.CapsuleGeometry(.035, .9, 4, 8), std(0xd8dade, .2, .95)); spoon.rotation.set(Math.PI / 2, 0, .9); spoon.position.set(.25, .1, .62);
+    c.add(spoon, { delay: .9, type: 'drop' });
+    const sugar = new T.Mesh(new T.BoxGeometry(.7, .06, .16), std(0xfd0760, .6)); sugar.position.set(-.35, .12, .66); sugar.rotation.y = -.3;
+    c.add(sugar, { delay: 1.0, type: 'drop', name: 'sugar', at: [0, .04, 0] });
+    // a curl of steam
+    const N = 24, pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) pos.set([(rnd() - .5) * .3, .7 + rnd() * 1, (rnd() - .5) * .3], i * 3);
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+    c.add(new T.Points(geo, new T.PointsMaterial({ size: .35, transparent: true, opacity: .12, depthWrite: false, map: texRadial('puff', [[0, 'rgba(255,255,255,.9)'], [1, 'rgba(255,255,255,0)']]) })), { delay: 1.1, type: 'pop' });
+    c.updaters.push(dt => { const p = geo.attributes.position; for (let i = 0; i < N; i++) { let y = p.getY(i) + dt * .25; if (y > 1.8) y = .7; p.setY(i, y); } p.needsUpdate = true; });
+  },
+
+  can(c) {
+    coaster(c);
+    const def = GLASSES.highball, cg = new T.Group(); cg.position.set(.35, .05, .1); c.g.add(cg);
+    const glass = c.add(new T.Mesh(glassGeo(def), glassMat()), { parent: cg, delay: .7, type: 'drop', name: 'glass', at: [.6, 1.8, .2] }); glass.userData.noShadow = true;
+    const y0 = def.inner[0][1], fillY = 1.6, liq = new T.Mesh(liquidGeo(def, fillY, [0xe8d94a, 0xf6ee9a]), liquidMat()); liq.position.y = y0;
+    c.add(liq, { parent: cg, delay: 1.2, type: 'fill', name: 'liquidTop', at: [.45, fillY - y0 - .15, .3] });
+    const im = iceMat(); for (let i = 0; i < 5; i++) { const s = .26, m = new T.Mesh(new T.BoxGeometry(s, s, s), im);
+      m.position.set((rnd() - .5) * .3, y0 + .2 + i * .27, (rnd() - .5) * .3); m.rotation.set(rnd(), rnd() * 3, rnd()); m.renderOrder = 2;
+      c.add(m, { parent: cg, delay: 1.5 + i * .06, type: 'drop', name: 'ice', at: [0, .1, .12] }); }
+    GARNISH.bubbles(c, { cg, def, rimR: .7, rimY: 2.3, y0, fillY }, 1.8);
+    const canG = new T.Group(); canG.position.set(-1.15, 0, -.2);
+    const tex = canvasTex('can', 512, 256, (x, w, h) => { x.fillStyle = '#1b2a6b'; x.fillRect(0, 0, w, h); x.fillStyle = '#c9cdd3';
+      for (let i = 0; i < 6; i++) { x.save(); x.translate(i * w / 6, 0); x.transform(1, 0, .5, 1, 0, 0); x.fillRect(0, 0, w / 24, h); x.restore(); }
+      x.fillStyle = '#fcd205'; x.fillRect(0, h * .42, w, h * .16); });
+    const bodyM = std(0xffffff, .3, .7, { map: tex }), lid = std(0xd5d8dc, .25, .95);
+    const body = new T.Mesh(new T.CylinderGeometry(.42, .42, 1.6, 48, 1, true), bodyM); body.position.y = .9; canG.add(body);
+    const top = new T.Mesh(lathe([[.001, 1.78], [.36, 1.78], [.4, 1.74], [.42, 1.7], [.42, 1.68]], 48), lid); canG.add(top);
+    const bot = new T.Mesh(lathe([[.001, .02], [.36, .02], [.4, .04], [.42, .1]], 48), lid); canG.add(bot);
+    c.add(canG, { delay: .1, type: 'drop', name: 'can', at: [-.42, 1.0, .1] });
+  },
+
+  tower(c) {
+    const base = new T.Mesh(new T.CylinderGeometry(.75, .8, .12, 48), std(0x161616, .35, .3));
+    base.position.y = .06; c.add(base, { delay: 0, type: 'pop' });
+    const tg = new T.Group(); tg.position.y = .12; c.g.add(tg);
+    const tube = new T.Mesh(lathe([[.001, 0], [.42, 0], [.42, 3.3], [.38, 3.3], [.38, .1], [.001, .1]], 56), glassMat()); tube.userData.noShadow = true;
+    c.add(tube, { parent: tg, delay: .1, type: 'drop', name: 'tube', at: [.42, 2.2, 0] });
+    const core = new T.Mesh(new T.CylinderGeometry(.09, .09, 3.0, 16), std(0xd5d8dc, .2, .9)); core.position.y = 1.6; c.add(core, { parent: tg, delay: .3, type: 'drop' });
+    const liq = new T.Mesh(liquidGeo({ inner: [[.37, .1], [.37, 3.3]] }, 2.9, [0xb0600a, 0xf0b032]), liquidMat()); liq.position.y = .1;
+    c.add(liq, { parent: tg, delay: .6, type: 'fill', name: 'liquid', at: [.3, 1.2, .2] });
+    const gx = { cg: tg, def: { inner: [[.37, .1], [.37, 3.3]] }, y0: .1, fillY: 2.9 };
+    GARNISH.foamhead(c, gx, 1.6);
+    GARNISH.bubbles(c, gx, 1.6);
+    const capM = std(0x161616, .35, .3);
+    const cap = new T.Mesh(new T.CylinderGeometry(.46, .46, .18, 48), capM); cap.position.y = 3.38; c.add(cap, { parent: tg, delay: .5, type: 'drop' });
+    const chrome = std(0xdfe2e6, .12, 1);
+    const tapG = new T.Group(); tapG.position.set(.55, .5, 0);
+    const spout = new T.Mesh(new T.CylinderGeometry(.06, .06, .35, 16), chrome); spout.rotation.z = Math.PI / 2; tapG.add(spout);
+    const nose = new T.Mesh(new T.CylinderGeometry(.05, .04, .18, 16), chrome); nose.position.set(.16, -.1, 0); tapG.add(nose);
+    const lever = new T.Mesh(new T.CapsuleGeometry(.05, .3, 4, 10), std(0xfd0760, .4)); lever.position.set(.12, .22, 0); tapG.add(lever);
+    c.add(tapG, { parent: tg, delay: 1.1, type: 'drop', name: 'tap', at: [.18, .1, 0] });
+  },
+
+  dish(c, o) { DISHES[o.kind.split('-')[0]](c, o.kind.split('-')[1]); },
 };
 
 /* ================================================================
@@ -937,7 +1401,7 @@ function show(item) {
   const narrow = stage.clientWidth < 600;
   const fit = Math.min(vf * (narrow ? .62 : .72), hf * (narrow ? .6 : .5));
   const dist = sphere.radius / Math.sin(fit / 2);
-  const elev = ['cocktail', 'shots', 'layeredShot'].includes(item.model) ? .16 : .62;
+  const elev = ['cocktail', 'shots', 'layeredShot', 'shot', 'bottle', 'cup', 'can', 'tower'].includes(item.model) ? (item.model === 'cup' ? .5 : .16) : .62;
   camGoal.look.set(sphere.center.x, sphere.center.y - sphere.radius * (narrow ? .18 : .08), sphere.center.z);
   camGoal.pos.set(camGoal.look.x, camGoal.look.y + Math.sin(elev) * dist, camGoal.look.z + Math.cos(elev) * dist);
   const sz = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 1.25;
@@ -1054,14 +1518,14 @@ function updateLeaders() {
 }
 
 /* ---------- Info panel ---------- */
-const priceHTML = p => `${p}<small> DT</small>`;
+const priceHTML = it => it.prices ? it.prices.map(([v, l]) => `${v}<small> DT ${l}</small>`).join(' <span class="or">/</span> ') : `${it.price}<small> DT</small>`;
 function updateInfo(item) {
   infoEl.classList.add('swap');
   setTimeout(() => {
     infoEl.querySelector('.info-cat').textContent = CATEGORIES.find(c => c.id === item.cat).name;
     infoEl.querySelector('.info-name').textContent = item.name;
     infoEl.querySelector('.info-desc').textContent = item.desc;
-    infoEl.querySelector('.info-price').innerHTML = priceHTML(item.price);
+    infoEl.querySelector('.info-price').innerHTML = priceHTML(item);
     const tags = infoEl.querySelector('.info-tags'); tags.innerHTML = '';
     (item.tags || []).forEach(t => { const s = document.createElement('span'); s.className = 'tag'; s.textContent = t; tags.appendChild(s); });
     infoEl.classList.remove('swap');
@@ -1085,11 +1549,14 @@ function renderCats() {
 }
 function renderItems() {
   itemsEl.innerHTML = '';
+  let lastGroup = null;
   MENU.filter(i => i.cat === activeCat).forEach((item, idx) => {
+    if (item.group && item.group !== lastGroup) { const h = document.createElement('li'); h.className = 'group'; h.textContent = item.group; itemsEl.appendChild(h); }
+    lastGroup = item.group;
     const li = document.createElement('li'); li.style.animationDelay = (idx * 60) + 'ms';
     const b = document.createElement('button'); b.className = 'item'; b.type = 'button';
     b.setAttribute('aria-current', activeItem === item);
-    b.innerHTML = `<span class="item-line"><span class="item-name"></span><span class="leader" aria-hidden="true"></span><span class="item-price">${priceHTML(item.price)}</span></span>
+    b.innerHTML = `<span class="item-line"><span class="item-name"></span><span class="leader" aria-hidden="true"></span><span class="item-price">${priceHTML(item)}</span></span>
       <span class="item-desc"></span><span class="item-tags"></span>`;
     b.querySelector('.item-name').textContent = item.name;
     (item.tags || []).forEach(tg => { const t = document.createElement('span'); t.className = 'badge'; t.textContent = tg; b.querySelector('.item-tags').appendChild(t); });

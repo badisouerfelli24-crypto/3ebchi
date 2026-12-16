@@ -33,13 +33,19 @@ The only outside request is Google Fonts (Shrikhand and Instrument Sans).
 
 ## Edit the menu
 
-Everything is in the `MENU` array at the top of `app.js`:
+The menu is the bar's own, copied from the menu pages it posted on Facebook: 115 items in 13 tabs
+(cocktails, shots, beers, wines, spirits, bottles, softs, sushis, pizzas, tacos & co, tapas, chef's show-offs, desserts),
+with the printed prices and happy-hour prices.
+
+Everything is at the top of `app.js`. Repeated families (wines, spirits, bottles, beers, rolls) are built by small helper
+functions such as `wine('rouge', 'Magon', 58)`, so adding a line is one call. A single item has these fields:
 
 | field   | meaning |
 |---------|---------|
-| `name`, `desc`, `price`, `tags` | text shown in the card and on the stage (prices are in DT) |
-| `cat`   | the category tab (`cocktails`, `shots`, `bieres`, `sushi`, `pizzas`, `tapas`) |
-| `model` + `opts` | which 3D model to build (cocktail glasses, `layeredShot`, `rolls`, `pizza` with variants such as `olives`, and so on) |
+| `name`, `price`, `tags` | text in the card and on the stage (prices in DT); `prices: [[180, '50 cl'], [320, '1 L']]` for two sizes |
+| `cat`, `group` | the tab, and the subheading inside it (for example *Rouges* under *Vins*) |
+| `desc` | one line under the name. Only what the menu says, or what the dish is by definition |
+| `model` + `opts` | the 3D model: `cocktail` (a glass type and liquid colours), `shot`, `layeredShot`, `bottle`, `cup`, `can`, `tower`, `rolls`, `pizza` (sauce and toppings) or `dish` (`opts.kind`, for example `bravas`, `tacos-chicken`, `camembert`) |
 | `notes` | the arrow callouts: `part` is the 3D part the arrow points to, `t` and `s` are the title and subtitle |
 
 ## Re-render the videos
@@ -58,6 +64,5 @@ Copy the results into `assets/video/`. Each video also has a `.jpg` poster, show
 
 ## Prices
 
-Only three prices come from a published review (Lepetitjournal Tunis, January 2022):
-Grand assortiment de sushi 60 DT, Hot Balls 18 DT and Pizza 4 Fromages 27 DT.
-All the other prices, and most of the ingredient details, are placeholders. Check them against the current menu before going live.
+All names and prices come from the menu the bar posted on Facebook. The short descriptions under each item are ours, and
+the 3D models show the dish in general, not the exact plating, so check both with the bar before printing a QR code.

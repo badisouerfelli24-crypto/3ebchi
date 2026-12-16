@@ -149,6 +149,7 @@ a { color: inherit; }
 .carte-title { margin: 0 0 14px; font: 400 clamp(34px, 3.6vw, 46px)/1 var(--display); color: var(--pink); }
 
 .cats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.cat { white-space: nowrap; }
 .cat {
   font: 600 14px var(--body); color: var(--ink); background: transparent; cursor: pointer;
   border: 2px solid var(--ink); border-radius: 999px; padding: 6px 14px;
@@ -159,6 +160,9 @@ a { color: inherit; }
 
 .items { list-style: none; margin: 0; padding: 0; }
 .items li { animation: rowIn .35s ease both; }
+.items li.group { font: 400 22px/1.1 var(--display); color: var(--green); padding: 16px 10px 4px; }
+.items li.group:first-child { padding-top: 2px; }
+.item-price .or, .info-price .or { opacity: .5; font-weight: 400; }
 @keyframes rowIn { from { opacity: 0; transform: translateY(6px); } }
 .item {
   width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; cursor: pointer;
