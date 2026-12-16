@@ -130,7 +130,7 @@ const roll = (style, fill, price, n) => {
 };
 
 const pizza = (name, price, desc, opts, notes) => ({ id: slug('pizza-' + name), cat: 'pizzas', name, price, desc, model: 'pizza', opts,
-  notes: [...notes, { part: 'crust', t: 'Pâte maison', s: 'Bords dorés' }, { part: 'slice', t: 'Pizza triangle', s: 'Coupée en 4' }] });
+  notes: [...notes, { part: 'crust', t: 'Pâte maison', s: 'Bords dorés' }, { part: 'slice', t: 'Pizza rectangle', s: 'Coupée en 8' }] });
 
 const dish = (cat, group, name, price, kind, desc, notes, tags = []) => ({ id: slug(`${cat}-${name}`), cat, group, name, price, tags, desc, model: 'dish', opts: { kind }, notes });
 
@@ -399,8 +399,30 @@ const texWood = () => canvasTex('wood', 512, 256, (x, w, h) => {
 });
 const texSpeckle = (key, base, dot) => canvasTex(key, 256, 256, (x, w) => {
   x.fillStyle = base; x.fillRect(0, 0, w, w); seed = 11;
+  for (let i = 0; i < 40; i++) { const px = rnd() * w, py = rnd() * w, r = 10 + rnd() * 40, g = x.createRadialGradient(px, py, 0, px, py, r);
+    const lt = rnd() > .5; g.addColorStop(0, lt ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.12)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); }
   for (let i = 0; i < 900; i++) { x.fillStyle = dot; x.globalAlpha = .2 + rnd() * .5; x.beginPath(); x.arc(rnd() * w, rnd() * w, .5 + rnd() * 2.5, 0, 7); x.fill(); }
 });
+// baked cheese: golden melt with browned blisters
+const texGratin = (key, base) => canvasTex('gratin-' + key, 512, 512, (x, w) => {
+  x.fillStyle = base; x.fillRect(0, 0, w, w); seed = 31;
+  for (let i = 0; i < 70; i++) { const px = rnd() * w, py = rnd() * w, r = 20 + rnd() * 60, g = x.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, `rgba(236,${170 + rnd() * 30 | 0},70,${.25 + rnd() * .3})`); g.addColorStop(1, 'rgba(236,180,70,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); }
+  for (let i = 0; i < 110; i++) { const px = rnd() * w, py = rnd() * w, r = 4 + rnd() * 14, g = x.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, 'rgba(104,48,12,.95)'); g.addColorStop(.55, 'rgba(170,92,30,.7)'); g.addColorStop(1, 'rgba(200,130,50,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(px, py, r, r * (.6 + rnd() * .4), rnd() * 3, 0, 7); x.fill(); }
+  for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(255,250,225,${.2 + rnd() * .3})`; x.beginPath(); x.arc(rnd() * w, rnd() * w, .6 + rnd() * 1.6, 0, 7); x.fill(); }
+});
+// fine grain used as a bump map on matte surfaces (food, rice, dough, wood)
+const texGrain = () => canvasTex('grain', 256, 256, (x, w) => {
+  x.fillStyle = '#808080'; x.fillRect(0, 0, w, w); seed = 9;
+  for (let i = 0; i < 2600; i++) { const v = rnd() * 255 | 0; x.fillStyle = `rgba(${v},${v},${v},.35)`; x.beginPath(); x.arc(rnd() * w, rnd() * w, .6 + rnd() * 2.2, 0, 7); x.fill(); }
+}, [3, 3]);
+// sushi rice: packed grains
+const texRice = () => canvasTex('rice', 256, 256, (x, w) => {
+  x.fillStyle = '#e9e4d6'; x.fillRect(0, 0, w, w); seed = 17;
+  for (let i = 0; i < 900; i++) { const v = 238 + rnd() * 17 | 0; x.fillStyle = `rgb(${v},${v - 3},${v - 12})`; x.strokeStyle = 'rgba(150,140,120,.35)'; x.lineWidth = .6;
+    x.beginPath(); x.ellipse(rnd() * w, rnd() * w, 4 + rnd() * 2, 2 + rnd(), rnd() * 3.2, 0, 7); x.fill(); x.stroke(); }
+}, [2, 2]);
 const texSeeds = () => canvasTex('seeds', 256, 256, (x, w) => {
   const c = w / 2; x.fillStyle = '#5b2a52'; x.fillRect(0, 0, w, w);
   x.fillStyle = '#f7f0d8'; x.beginPath(); x.arc(c, c, c * .96, 0, 7); x.fill();
@@ -415,7 +437,12 @@ const texRadial = (key, stops) => canvasTex(key, 256, 256, (x, w) => {
 });
 
 /* ---------- Materials ---------- */
-const std = (color, rough = .6, metal = 0, extra = {}) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
+const std = (color, rough = .6, metal = 0, extra = {}) => {
+  const m = new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
+  // surface relief: matte food and wood get a little bump so they don't read as plastic
+  if (!m.bumpMap && metal < .3 && rough >= .45 && !m.transparent) { m.bumpMap = m.map || texGrain(); m.bumpScale = m.map ? .012 : .006; }
+  return m;
+};
 const phys = (o) => new T.MeshPhysicalMaterial(o);
 const glassMat = () => phys({ color: 0xffffff, transmission: 1, thickness: .05, ior: 1.45, roughness: .03, metalness: 0,
   clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.7, specularIntensity: 1, side: T.DoubleSide });
@@ -1003,7 +1030,7 @@ const BUILDERS = {
     const style = o.style || 'crunchy', n = o.n || 8;
     const plate = new T.Mesh(lathe([[.001, 0], [1.5, 0], [1.75, .14], [1.7, .16], [1.45, .06], [.001, .06]], 72), std(0xf6f3ee, .25));
     c.add(plate, { delay: 0, type: 'pop', name: 'plate', at: [1.62, .12, .5] });
-    const rice = std(0xfbf8f0, .9), noriM = std(0x16201a, .7, 0, { side: T.DoubleSide });
+    const rice = std(0xffffff, .9, 0, { map: texRice() }), noriM = std(0x16201a, .7, 0, { side: T.DoubleSide });
     const sesameRice = std(0xffffff, .9, 0, { map: texSpeckle('sesame', '#fbf8f0', '#cdb88a') });
     const panko = std(0xffffff, .95, 0, { map: texSpeckle('panko', '#c9862f', '#7a4410') });
     const fillCol = { saumon: 0xff7f50, crevettes: 0xff9f86, poulet: 0xe7c89a }[o.fill] || 0xff7f50;
@@ -1048,72 +1075,100 @@ const BUILDERS = {
   },
 
   pizza(c, o) {
-    const TR = 1.95; // corner distance from the centre
-    const bshape = new T.Shape(); [0, 1, 2].forEach(k => { const a = -Math.PI / 2 + k * Math.PI * 2 / 3, r = TR + .42; bshape[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, -Math.sin(a) * r); });
-    const bgeo = new T.ExtrudeGeometry(bshape, { depth: .08, bevelEnabled: true, bevelThickness: .02, bevelSize: .12, bevelSegments: 3 }); bgeo.rotateX(-Math.PI / 2);
-    const wood = std(0xffffff, .6, 0, { map: texWood() }); wood.map = wood.map.clone(); wood.map.needsUpdate = true; wood.map.wrapS = wood.map.wrapT = T.RepeatWrapping; wood.map.repeat.set(.25, .25);
-    const board = new T.Mesh(bgeo, wood); board.position.y = .02; c.add(board, { delay: 0, type: 'pop' });
-    const dough = std(0xedc48c, .85), crustM = std(0xc98a3f, .7);
-    const sauceM = std(o.sauce === 'creme' ? 0xf4ead0 : 0xb8321c, .5);
+    // The house pizza is a rectangle, baked in the tray and cut in 8 (4 x 2)
+    const W = 3.6, D = 2.0, COLS = 4, ROWS = 2, cw = W / COLS, rd = D / ROWS;
+    const bgeo = new T.BoxGeometry(W + .55, .1, D + .55);
+    const wood = std(0xffffff, .6, 0, { map: texWood() }); wood.map = wood.map.clone(); wood.map.needsUpdate = true; wood.map.wrapS = wood.map.wrapT = T.RepeatWrapping; wood.map.repeat.set(.6, .4);
+    const board = new T.Mesh(bgeo, wood); board.position.y = .05; c.add(board, { delay: 0, type: 'pop' });
+    const handle = new T.Mesh(new T.BoxGeometry(.7, .1, .5), wood); handle.position.set(W / 2 + .6, .05, 0); c.add(handle, { delay: 0, type: 'pop' });
+    const hole = new T.Mesh(new T.CylinderGeometry(.09, .09, .101, 20), std(0x2a160a, .9)); hole.position.set(W / 2 + .72, .05, 0); c.add(hole, { delay: 0, type: 'pop' });
+    const dough = std(0xe9bd82, .85, 0, { map: texSpeckle('dough', '#e9bd82', '#a8743c') });
+    const crustM = std(0xffffff, .72, 0, { map: texSpeckle('crustchar', '#cf8c3e', '#4a230c') });
+    const sauceM = std(0xffffff, .45, 0, { map: o.sauce === 'creme' ? texSpeckle('creme', '#f4ead0', '#c9b98a') : texSpeckle('tomato', '#b02e18', '#e05a2a') });
+    const gratin = (k, base) => std(0xffffff, .42, 0, { map: texGratin(k, base) });
     const cheeseMats = o.fromages
-      ? [std(0xfff1d0, .45), std(0xffffff, .5, 0, { map: texGorgonzola() }), std(0xfbf3e0, .55), std(0xf0c060, .7, 0, { map: texSpeckle('parm', '#f2cf7a', '#c79436') })]
-      : [std(0xfff0c8, .45)];
+      ? [gratin('moz', '#f6e0a4'), std(0xffffff, .5, 0, { map: texGorgonzola() }), gratin('cam', '#f4e6c2'), std(0xffffff, .7, 0, { map: texSpeckle('parm', '#f2cf7a', '#b77f22') })]
+      : [gratin('moz', '#f6e0a4')];
     const TOP = {
       basil: () => { const m = new T.Mesh(new T.SphereGeometry(.14, 14, 8), std(0x2f8f2f, .45)); m.scale.set(1, .12, .6); return m; },
       pepper: t => { const m = new T.Mesh(new T.TorusGeometry(.12, .035, 6, 14, Math.PI * .9), std(t.col, .35)); m.rotation.x = -Math.PI / 2; m.scale.z = .5; return m; },
-      zucchini: () => { const m = new T.Mesh(new T.CylinderGeometry(.11, .11, .03, 20), [std(0x2f6b2a, .5), std(0xe8eab0, .55), std(0xe8eab0, .55)]); return m; },
+      zucchini: () => new T.Mesh(new T.CylinderGeometry(.11, .11, .03, 20), [std(0x2f6b2a, .5), std(0xe8eab0, .55), std(0xe8eab0, .55)]),
       onion: () => { const m = new T.Mesh(new T.TorusGeometry(.11, .02, 6, 18, Math.PI * 1.2), std(0xb07ab0, .5)); m.rotation.x = -Math.PI / 2; return m; },
       tuna: () => lump(.07, std(0xc9a07a, .7), 1.2, .5, 1),
-      pepperoni: () => new T.Mesh(new T.CylinderGeometry(.15, .15, .025, 24), std(0xffffff, .45, 0, { map: texSpeckle('pepperoni', '#b5281c', '#f0b0a0') })),
+      pepperoni: () => { const m = new T.Mesh(new T.CylinderGeometry(.15, .15, .025, 24), std(0xffffff, .4, 0, { map: texSpeckle('pepperoni', '#a8221a', '#f0b0a0') })); m.rotation.x = (rnd() - .5) * .15; return m; },
       mushroom: () => new T.Mesh(new T.CylinderGeometry(.1, .1, .03, 16, 1, false, 0, Math.PI), std(0xcfb08a, .7)),
       chicken: () => lump(.08, std(0xe9cfa0, .7), 1.3, .5, 1),
-      brie: () => { const m = new T.Mesh(new T.CylinderGeometry(.22, .22, .05, 12, 1, false, 0, .7), [std(0xfaf6ec, .9), std(0xf6e7b8, .5), std(0xf6e7b8, .5)]); return m; },
+      brie: () => new T.Mesh(new T.CylinderGeometry(.22, .22, .05, 12, 1, false, 0, .7), [std(0xfaf6ec, .9), std(0xf6e7b8, .5), std(0xf6e7b8, .5)]),
       mince: () => lump(.05, meatM(), 1, .7, 1),
       hot: () => { const m = new T.Mesh(new T.SphereGeometry(.05, 10, 8), phys({ color: 0xc0201a, roughness: .2, clearcoat: .8 })); m.scale.y = .4; return m; },
     };
-    // The house pizza is a triangle: cut into four triangles (three corners + the middle one)
-    const v2 = (x, z) => new T.Vector2(x, z), cen = (t) => t.reduce((a, p) => a.add(p.clone().multiplyScalar(1 / 3)), v2(0, 0));
-    const corner = k => { const a = -Math.PI / 2 + k * Math.PI * 2 / 3; return v2(Math.cos(a) * TR, Math.sin(a) * TR); };
-    const A = corner(0), B = corner(1), C = corner(2), mid = (p, q) => p.clone().add(q).multiplyScalar(.5);
-    const mAB = mid(A, B), mBC = mid(B, C), mCA = mid(C, A);
-    const SL = [[A, mAB, mCA], [mAB, B, mBC], [mCA, mBC, C], [mAB, mBC, mCA]];
-    const OUTER = [[[A, mAB], [mCA, A]], [[mAB, B], [B, mBC]], [[mBC, C], [C, mCA]], []];
-    const inset = (t, d) => { const cc = cen(t); return t.map(p => { const v = p.clone().sub(cc); return cc.clone().add(v.multiplyScalar(Math.max(0, 1 - d / v.length()))); }); };
-    const slab = (t, h, mat, y) => {
-      const sh = new T.Shape(t.map(p => v2(p.x, -p.y)));
-      const geo = new T.ExtrudeGeometry(sh, { depth: h, bevelEnabled: true, bevelThickness: .015, bevelSize: .03, bevelSegments: 2, curveSegments: 4 });
-      geo.rotateX(-Math.PI / 2); const m = new T.Mesh(geo, mat); m.position.y = y; return m;
+    const v2 = (x, z) => new T.Vector2(x, z);
+    // a piece's rectangle, inset more on the outer (crust) sides than on the cut sides
+    const rectIn = (r, dOut, dCut) => {
+      const [x0, z0, x1, z1] = r, o4 = r.outer;
+      return [x0 + (o4.l ? dOut : dCut), z0 + (o4.b ? dOut : dCut), x1 - (o4.r ? dOut : dCut), z1 - (o4.f ? dOut : dCut)];
     };
-    const inTri = t => { let a = rnd(), b = rnd(); if (a + b > 1) { a = 1 - a; b = 1 - b; } return t[0].clone().add(t[1].clone().sub(t[0]).multiplyScalar(a)).add(t[2].clone().sub(t[0]).multiplyScalar(b)); };
-    const toCen = (p, d) => p.clone().add(v2(0, 0).sub(p).normalize().multiplyScalar(d));
-    SL.forEach((tri, i) => {
-      const outer = new T.Group(), sl = new T.Group(); outer.add(sl);
-      const base = slab(inset(tri, .03), .06, dough, .11); sl.add(base);
-      const sauceT = inset(tri, .2), sauce = slab(sauceT, .01, sauceM, .18); sl.add(sauce);
-      const cheeseT = inset(tri, o.fromages ? .2 : .3), cheese = slab(cheeseT, .015, cheeseMats[o.fromages ? i : 0], .2); sl.add(cheese);
-      OUTER[i].forEach(([p, q]) => {
-        const p1 = toCen(p, .14), q1 = toCen(q, .14);
-        const crust = new T.Mesh(new T.TubeGeometry(new T.LineCurve3(V(p1.x, .19, p1.y), V(q1.x, .19, q1.y)), 8, .11, 12), crustM); sl.add(crust);
-        const knob = new T.Mesh(new T.SphereGeometry(.11, 16, 12), crustM); knob.position.set(p1.x, .19, p1.y); sl.add(knob);
-        if (i === 1) c.part('crust', crust, [(p1.x + q1.x) / 2, .1, (p1.y + q1.y) / 2]);
-      });
-      const cc = cen(tri);
-      if (o.fromages) c.part('cheese' + i, cheese, [cc.x, .04, cc.y]);
-      else if (i === 1) c.part('cheese0', cheese, [cc.x, .04, cc.y]);
-      if (i === 2) { const s0 = mid(sauceT[0], sauceT[1]), s1 = mid(cheeseT[0], cheeseT[1]), sp = mid(s0, s1); c.part('sauce', sauce, [sp.x, .03, sp.y]); }
-      (o.top || []).forEach((t, ti) => {
-        for (let k = 0; k < t.n * 2; k++) { const p = inTri(inset(tri, .38)), m = TOP[t.k](t); m.position.set(p.x, .235 + ti * .004, p.y); m.rotation.y += rnd() * 3; sl.add(m);
-          if (t.part && i === (ti + 1) % 4 && k === 0) c.part(t.part, m, [0, .03, 0]); }
-      });
-      c.add(outer, { delay: .15 + i * .14, type: 'drop' });
-      if (i === 1) {
-        c.part('slice', sl, [cc.x, .3, cc.y]);
-        const dir = V(cc.x, 0, cc.y).normalize();
-        let t = 0; // the "pulled" corner slides out once the pizza is built
-        c.updaters.push((dt, buildT) => { if (buildT < 1.6) return; t += dt;
-          const e = easeInOut(clamp(t / 1.2, 0, 1)); sl.position.copy(dir).multiplyScalar(e * .4); sl.position.y = e * .12 + Math.sin(t * 1.5) * .015 * e; sl.rotation.x = -e * .04; });
+    const slab = (r, h, mat, y) => {
+      const [x0, z0, x1, z1] = r, sh = new T.Shape([v2(x0, -z0), v2(x1, -z0), v2(x1, -z1), v2(x0, -z1)]);
+      const geo = new T.ExtrudeGeometry(sh, { depth: h, bevelEnabled: true, bevelThickness: .015, bevelSize: .025, bevelSegments: 2 });
+      geo.rotateX(-Math.PI / 2);
+      const uv = geo.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * .35, uv.getY(k) * .35);
+      const m = new T.Mesh(geo, mat); m.position.y = y; return m;
+    };
+    // melted cheese: a gently bumpy sheet that slumps at the edges
+    const cheeseSheet = (r, mat, y) => {
+      const [x0, z0, x1, z1] = r, w = x1 - x0, d = z1 - z0;
+      const geo = new T.PlaneGeometry(w, d, 14, 9); geo.rotateX(-Math.PI / 2);
+      const p = geo.attributes.position;
+      for (let k = 0; k < p.count; k++) {
+        const ex = Math.min(p.getX(k) + w / 2, w / 2 - p.getX(k)) / (w / 2), ez = Math.min(p.getZ(k) + d / 2, d / 2 - p.getZ(k)) / (d / 2);
+        const edge = Math.min(1, Math.min(ex, ez) * 4);
+        p.setY(k, (.01 + rnd() * .02) * edge + .002);
       }
-    });
+      geo.computeVertexNormals();
+      const m = new T.Mesh(geo, mat); m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); return m;
+    };
+    const inRect = (r) => v2(r[0] + rnd() * (r[2] - r[0]), r[1] + rnd() * (r[3] - r[1]));
+    const PULL = 4; // front-left piece slides out
+    for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) {
+      const i = row * COLS + col;
+      const r = [-W / 2 + col * cw, -D / 2 + row * rd, -W / 2 + (col + 1) * cw, -D / 2 + (row + 1) * rd];
+      r.outer = { l: col === 0, r: col === COLS - 1, b: row === 0, f: row === ROWS - 1 };
+      const outer = new T.Group(), sl = new T.Group(); outer.add(sl);
+      sl.add(slab(rectIn(r, .02, .02), .06, dough, .12));
+      const sauceR = rectIn(r, .17, .03), sauce = slab(sauceR, .008, sauceM, .195); sl.add(sauce);
+      const cheeseR = rectIn(r, .22, .0), cheese = cheeseSheet(cheeseR, cheeseMats[o.fromages ? col : 0], .205); sl.add(cheese);
+      // crust along the outer sides only
+      const ci = .13, [cx0, cz0, cx1, cz1] = [r[0] + (r.outer.l ? ci : 0), r[1] + (r.outer.b ? ci : 0), r[2] - (r.outer.r ? ci : 0), r[3] - (r.outer.f ? ci : 0)];
+      const sides = [];
+      if (r.outer.b) sides.push([v2(cx0, cz0), v2(cx1, cz0)]);
+      if (r.outer.f) sides.push([v2(cx0, cz1), v2(cx1, cz1)]);
+      if (r.outer.l) sides.push([v2(cx0, cz0), v2(cx0, cz1)]);
+      if (r.outer.r) sides.push([v2(cx1, cz0), v2(cx1, cz1)]);
+      sides.forEach(([p, q], si) => {
+        const path = new T.CatmullRomCurve3([0, .25, .5, .75, 1].map(t => V(p.x + (q.x - p.x) * t, .2 + (t % 1 && t !== .5 ? (rnd() - .5) * .025 : 0), p.y + (q.y - p.y) * t)));
+        const crust = new T.Mesh(new T.TubeGeometry(path, 16, .1, 14), crustM); crust.scale.y = .85; sl.add(crust);
+        [p, q].forEach(e => { const k = new T.Mesh(new T.SphereGeometry(.1, 16, 12), crustM); k.position.set(e.x, .2, e.y); k.scale.y = .85; sl.add(k); });
+        if (i === 3 && si === 0) c.part('crust', crust, [(p.x + q.x) / 2, .08, (p.y + q.y) / 2]);
+      });
+      const cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2;
+      if (o.fromages) { if (row === 0) c.part('cheese' + col, cheese, [0, .04, 0]); }
+      else if (i === 1) c.part('cheese0', cheese, [0, .04, 0]);
+      if (i === 6) c.part('sauce', sauce, [cx, .02, (sauceR[3] + cheeseR[3]) / 2]);
+      (o.top || []).forEach((t, ti) => {
+        const nn = Math.max(1, Math.round(t.n * .9));
+        for (let k = 0; k < nn; k++) { const p = inRect(rectIn(r, .4, .14)), m = TOP[t.k](t); m.position.set(p.x, .24 + ti * .004, p.y); m.rotation.y += rnd() * 3; sl.add(m);
+          if (t.part && i === [1, 2, 5, 6, 3, 7][ti % 6] && k === 0) c.part(t.part, m, [0, .03, 0]); }
+      });
+      c.add(outer, { delay: .15 + (col * ROWS + row) * .08, type: 'drop' });
+      if (i === PULL) {
+        c.part('slice', sl, [cx, .3, cz]);
+        const dir = V(-.55, 0, 1).normalize();
+        let t = 0; // the pulled piece slides out once the pizza is built
+        c.updaters.push((dt, buildT) => { if (buildT < 1.6) return; t += dt;
+          const e = easeInOut(clamp(t / 1.2, 0, 1)); sl.position.copy(dir).multiplyScalar(e * .45); sl.position.y = e * .12 + Math.sin(t * 1.5) * .015 * e; sl.rotation.x = e * .05; });
+      }
+    }
   },
 
   shot(c, o) {
@@ -1416,7 +1471,7 @@ function show(item) {
   const hf = 2 * Math.atan(Math.tan(vf / 2) * aspect);
   const narrow = stage.clientWidth < 600;
   const fit = Math.min(vf * (narrow ? .62 : .72), hf * (narrow ? .6 : .5));
-  const dist = sphere.radius / Math.sin(fit / 2);
+  const dist = sphere.radius / Math.sin(fit / 2) * (item.model === 'pizza' ? .78 : 1);
   const elev = ['cocktail', 'shots', 'layeredShot', 'shot', 'bottle', 'cup', 'can', 'tower'].includes(item.model) ? (item.model === 'cup' ? .5 : .16) : item.model === 'pizza' ? .85 : .62;
   camGoal.look.set(sphere.center.x, sphere.center.y - sphere.radius * (narrow ? .18 : .08), sphere.center.z);
   camGoal.pos.set(camGoal.look.x, camGoal.look.y + Math.sin(elev) * dist, camGoal.look.z + Math.cos(elev) * dist);
@@ -1430,6 +1485,10 @@ function show(item) {
   keyLight.shadow.camera.right = keyLight.shadow.camera.top = Math.max(3, sz);
   keyLight.shadow.camera.updateProjectionMatrix();
   c.g.traverse(o => { if (o.isMesh) { o.castShadow = !o.userData.noShadow; o.receiveShadow = true; } });
+  // soft contact shadow where the model meets the bar top
+  const cs = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: texRadial('contact', [[0, 'rgba(0,0,0,.55)'], [.45, 'rgba(0,0,0,.28)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, toneMapped: false }));
+  cs.rotation.x = -Math.PI / 2; cs.scale.set((box.max.x - box.min.x) * 1.35 + .3, (box.max.z - box.min.z) * 1.35 + .3, 1);
+  cs.position.set((box.min.x + box.max.x) / 2, .004, (box.min.z + box.max.z) / 2); cs.renderOrder = -1; c.g.add(cs);
 
   // record final transforms, then hide for the build animation
   c.anims.forEach(a => { a.p = a.m.position.clone(); a.s = a.m.scale.clone(); a.ry = a.m.rotation.y; });
