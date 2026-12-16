@@ -1,0 +1,50 @@
+<html data-composition-variables='[{"id":"title","type":"string","label":"Title","default":"Happy hour"},{"id":"hours","type":"string","label":"Hours","default":"16h – 19h"},{"id":"days","type":"string","label":"Days","default":"Du dimanche au jeudi"}]'>
+<template>
+  <style>
+    @font-face { font-family: "Shrikhand"; src: url("assets/fonts/shrikhand.woff2") format("woff2"); font-weight: 400; }
+    @font-face { font-family: "Instrument Sans"; src: url("assets/fonts/instrumentsans.woff2") format("woff2"); font-weight: 600; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "Instrument Sans"; }
+    #sky { position: absolute; inset: 0; background: linear-gradient(180deg, #ffb347 0%, #ff7a3c 38%, #fd0760 75%); }
+    #sun { position: absolute; left: 290px; top: 360px; width: 500px; height: 500px; border-radius: 50%; background: #fcd205; }
+    #waves { position: absolute; left: 0; top: 0; width: 1080px; height: 1080px; }
+    #logo { position: absolute; left: 390px; top: 70px; width: 300px; height: 300px; filter: drop-shadow(0 14px 24px rgba(80, 0, 30, .45)); }
+    .title { position: absolute; left: 0; right: 0; text-align: center; }
+    #hh { top: 380px; font: 400 150px/1 "Shrikhand"; color: #6e0638; text-shadow: 0 6px 0 #fff1d6, 0 20px 36px rgba(60, 0, 25, .35); }
+    #hours-wrap { top: 590px; }
+    #hours { display: inline-block; background: #fcd205; color: #123b2a; font: 400 104px/1 "Shrikhand"; padding: 22px 48px 30px; border-radius: 28px; box-shadow: 0 10px 0 #c99d00, 0 24px 40px rgba(60, 0, 25, .4); }
+    #days-wrap { top: 800px; }
+    #days { display: inline-block; font: 600 54px/1.1 "Instrument Sans"; color: #fff1d6; background: #6e0638; padding: 12px 34px 16px; border-radius: 999px; }
+  </style>
+  <div id="root" data-composition-id="poster" data-width="1080" data-height="1080" data-layout-allow-overlap data-layout-allow-overflow>
+    <div id="sky"></div>
+    <div id="sun"></div>
+    <svg id="waves" viewBox="0 0 1080 1080" aria-hidden="true">
+      <path id="b0" fill="#ff8a3d" /><path id="b1" fill="#ff5a4e" /><path id="b2" fill="#fd0760" /><path id="b3" fill="#d8005a" /><path id="b4" fill="#9c0a4f" />
+    </svg>
+    <img id="logo" src="assets/logo.png" alt="Wet Flamingo" />
+    <h1 id="hh" class="title" data-var-text="title">Happy hour</h1>
+    <div id="hours-wrap" class="title"><span id="hours" data-var-text="hours">16h – 19h</span></div>
+    <div id="days-wrap" class="title"><span id="days" data-var-text="days">Du dimanche au jeudi</span></div>
+  </div>
+  <script>
+    (() => {
+      // each band repeats every 1080px and is drawn 2160px wide, so a 1080px slide loops cleanly
+      const bands = [{ y: 700, amp: 26, k: 2 }, { y: 780, amp: 22, k: 3 }, { y: 860, amp: 20, k: 2 }, { y: 940, amp: 16, k: 4 }, { y: 1010, amp: 12, k: 3 }];
+      bands.forEach((b, i) => {
+        let d = `M 0 1080 L 0 ${b.y}`;
+        for (let x = 0; x <= 2160; x += 12) d += ` L ${x} ${(b.y + Math.sin((x / 1080) * Math.PI * 2 * b.k + i) * b.amp).toFixed(1)}`;
+        document.querySelector('[data-composition-id="poster"] #b' + i).setAttribute("d", d + " L 2160 1080 Z");
+      });
+      const tl = gsap.timeline({ paused: true });
+      bands.forEach((b, i) => tl.fromTo("#b" + i, { x: i % 2 ? -1080 : 0 }, { x: i % 2 ? 0 : -1080, duration: 10, ease: "none" }, 0));
+      tl.fromTo("#sun", { y: 260 }, { y: 0, duration: 1.4, ease: "power3.out" }, 0);
+      tl.fromTo("#logo", { y: -420, rotation: -14 }, { y: 0, rotation: 0, duration: 0.9, ease: "back.out(1.6)" }, 0.3);
+      tl.fromTo("#hh", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(2)" }, 1.1);
+      tl.fromTo("#hours", { opacity: 0, y: 60, rotation: -6 }, { opacity: 1, y: 0, rotation: -3, duration: 0.55, ease: "back.out(2.2)" }, 2.0);
+      tl.fromTo("#days", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 2.8);
+      tl.to("#hours", { scale: 1.08, duration: 0.18, ease: "power2.out", yoyo: true, repeat: 1 }, 4.4);
+      window.__timelines["poster"] = tl;
+    })();
+  </script>
+</template>
+</html>

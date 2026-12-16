@@ -15,8 +15,8 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
  * ================================================================ */
 const CATEGORIES = [
   { id: 'cocktails', name: 'Cocktails' },
-  { id: 'shots',     name: 'Shots maison' },
-  { id: 'bieres',    name: 'Bières & Vins' },
+  { id: 'shots',     name: 'Shots' },
+  { id: 'bieres',    name: 'Bières & vins' },
   { id: 'sushi',     name: 'Sushi' },
   { id: 'pizzas',    name: 'Pizzas' },
   { id: 'tapas',     name: 'Tapas' },
@@ -24,185 +24,188 @@ const CATEGORIES = [
 
 const MENU = [
   // ---------- Cocktails ----------
-  { id: 'wet-flamingo', cat: 'cocktails', name: 'Wet Flamingo', price: 28, tags: ['Signature'], swatch: '#ff4f8b', icon: 'cocktail',
-    desc: "Le cocktail de la maison : rhum ambré, passion et ananas, avec une grenadine qui coule comme le coucher de soleil sur La Goulette.",
-    model: 'cocktail', opts: { glass: 'hurricane', liquid: [0xff1f5e, 0xffa64d], fill: .86, ice: 4, garnish: ['straw', 'pineapple', 'cherry', 'umbrella'] },
+  { id: 'wet-flamingo', cat: 'cocktails', name: 'Wet Flamingo', price: 28, tags: ['Signature'],
+    desc: "Le cocktail maison : rhum ambré, passion et ananas, avec une grenadine qui descend comme un coucher de soleil sur La Goulette.",
+    model: 'cocktail', opts: { glass: 'hurricane', liquid: [0xe8103f, 0xff9a2e], fill: .86, ice: 4, garnish: ['straw', 'pineapple', 'cherry', 'umbrella'] },
     notes: [
-      { part: 'umbrella', t: 'Ombrelle flamingo', s: 'La touche de la maison' },
-      { part: 'pineapple', t: 'Ananas frais', s: 'Quartier sur le bord du verre' },
-      { part: 'cherry', t: 'Cerise amarena', s: 'Confite, à croquer' },
+      { part: 'umbrella', t: 'Ombrelle', s: 'La touche flamingo' },
+      { part: 'pineapple', t: 'Ananas frais', s: 'Sur le bord du verre' },
+      { part: 'cherry', t: 'Cerise amarena' },
       { part: 'liquidTop', t: 'Rhum ambré & passion', s: 'Shaké sur glace' },
-      { part: 'liquid', t: 'Dégradé de grenadine', s: 'Le « sunset » rose' },
-      { part: 'ice', t: 'Glace pilée', s: 'Toujours bien frappé' },
+      { part: 'liquid', t: 'Grenadine', s: 'Le dégradé sunset' },
+      { part: 'ice', t: 'Glace', s: 'Bien frappé' },
     ] },
-  { id: 'mojito', cat: 'cocktails', name: 'Mojito', price: 22, tags: ['Classique'], swatch: '#5fd08a', icon: 'cocktail',
-    desc: "Rhum blanc, menthe fraîche pilée, citron vert, sucre de canne et un trait d'eau gazeuse.",
-    model: 'cocktail', opts: { glass: 'highball', liquid: [0xc9f2b4, 0xeaffd9], opacity: .55, fill: .84, ice: 6, garnish: ['straw', 'mint', 'lime', 'bubbles'] },
+  { id: 'negroni', cat: 'cocktails', name: 'Negroni', price: 24, tags: ['Classique'],
+    desc: "Gin, bitter italien et vermouth rouge, servi sur un gros glaçon avec une rondelle d'orange.",
+    model: 'cocktail', opts: { glass: 'rocks', liquid: [0x8e0a14, 0xd2361c], fill: .72, bigIce: true, garnish: ['orangeIn'] },
+    notes: [
+      { part: 'orange', t: "Rondelle d'orange", s: 'Zeste exprimé' },
+      { part: 'liquidTop', t: 'Gin, bitter, vermouth', s: 'À parts égales' },
+      { part: 'ice', t: 'Gros glaçon', s: 'Fond lentement' },
+      { part: 'glass', t: 'Verre old fashioned' },
+    ] },
+  { id: 'mojito', cat: 'cocktails', name: 'Mojito', price: 22, tags: [],
+    desc: "Rhum blanc, menthe fraîche pilée, citron vert, sucre de canne et eau gazeuse.",
+    model: 'cocktail', opts: { glass: 'highball', liquid: [0xb9d98a, 0xe6f6c8], fill: .84, ice: 6, garnish: ['straw', 'mint', 'lime', 'bubbles'] },
     notes: [
       { part: 'mint', t: 'Menthe fraîche', s: 'Pilée minute' },
-      { part: 'lime', t: 'Citron vert', s: 'Pressé & en rondelle' },
+      { part: 'lime', t: 'Citron vert' },
       { part: 'liquidTop', t: 'Rhum blanc', s: 'Sucre de canne' },
-      { part: 'bubbles', t: 'Eau gazeuse', s: 'Pour les fines bulles' },
-      { part: 'ice', t: 'Glaçons', s: 'À ras bord' },
+      { part: 'bubbles', t: 'Eau gazeuse' },
+      { part: 'ice', t: 'Glaçons' },
     ] },
-  { id: 'pornstar', cat: 'cocktails', name: 'Pornstar Martini', price: 26, tags: [], swatch: '#ffb43d', icon: 'coupe',
-    desc: "Vodka vanille, purée de fruit de la passion et citron vert, servi bien frais dans une coupe.",
-    model: 'cocktail', opts: { glass: 'coupe', liquid: [0xffa51f, 0xffd36b], fill: .82, garnish: ['passion'] },
-    notes: [
-      { part: 'passion', t: 'Demi fruit de la passion', s: 'Flotte sur le cocktail' },
-      { part: 'liquidTop', t: 'Vodka vanille', s: 'Shakée sur glace' },
-      { part: 'liquid', t: 'Purée de passion', s: 'Citron vert, sirop vanille' },
-      { part: 'glass', t: 'Coupe glacée', s: 'Servie sans glaçons' },
-    ] },
-  { id: 'espresso-martini', cat: 'cocktails', name: 'Espresso Martini', price: 25, tags: [], swatch: '#7a4a2c', icon: 'martini',
+  { id: 'espresso-martini', cat: 'cocktails', name: 'Espresso Martini', price: 25, tags: [],
     desc: "Vodka, liqueur de café et un espresso tout juste extrait, shakés jusqu'à la mousse.",
-    model: 'cocktail', opts: { glass: 'martini', liquid: [0x1c0d06, 0x3a1c0e], opacity: .97, fill: .84, garnish: ['foam', 'beans'] },
+    model: 'cocktail', opts: { glass: 'martini', liquid: [0x1c0d06, 0x3a1c0e], fill: .84, garnish: ['foam', 'beans'] },
     notes: [
-      { part: 'beans', t: '3 grains de café', s: 'Santé, richesse, bonheur' },
+      { part: 'beans', t: '3 grains de café' },
       { part: 'foam', t: 'Mousse crémeuse', s: 'Née du shaker' },
       { part: 'liquid', t: 'Vodka & espresso', s: 'Liqueur de café' },
       { part: 'glass', t: 'Verre à martini', s: 'Glacé' },
     ] },
-  { id: 'spritz', cat: 'cocktails', name: 'Spritz', price: 24, tags: ['Afterwork'], swatch: '#ff6a2b', icon: 'wine',
+  { id: 'spritz', cat: 'cocktails', name: 'Spritz', price: 24, tags: [],
     desc: "Apéritif à l'orange amère, prosecco et eau gazeuse, sur glace avec une rondelle d'orange.",
-    model: 'cocktail', opts: { glass: 'wine', liquid: [0xff4a12, 0xff8f3d], opacity: .82, fill: .78, ice: 3, garnish: ['orange', 'straw', 'bubbles'] },
+    model: 'cocktail', opts: { glass: 'wine', liquid: [0xff4a12, 0xff8f3d], fill: .78, ice: 3, garnish: ['orange', 'straw', 'bubbles'] },
     notes: [
-      { part: 'orange', t: "Rondelle d'orange", s: 'Fraîche' },
+      { part: 'orange', t: "Rondelle d'orange" },
       { part: 'liquidTop', t: 'Prosecco', s: '& eau gazeuse' },
-      { part: 'liquid', t: 'Apéritif orange amère', s: '' },
-      { part: 'ice', t: 'Glaçons', s: '' },
+      { part: 'liquid', t: 'Apéritif orange amère' },
+      { part: 'ice', t: 'Glaçons' },
     ] },
-  { id: 'virgin-flamingo', cat: 'cocktails', name: 'Virgin Flamingo', price: 16, tags: ['Sans alcool'], swatch: '#ff7aa8', icon: 'cocktail',
+  { id: 'virgin-flamingo', cat: 'cocktails', name: 'Virgin Flamingo', price: 16, tags: ['Sans alcool'],
     desc: "Fraises mixées, citron vert, sirop maison et eau pétillante. Tout le rose, zéro alcool.",
-    model: 'cocktail', opts: { glass: 'highball', liquid: [0xff2d6f, 0xffb8cf], opacity: .86, fill: .84, ice: 5, garnish: ['straw', 'strawberry', 'lime', 'bubbles'] },
+    model: 'cocktail', opts: { glass: 'highball', liquid: [0xe8174f, 0xff9fbe], fill: .84, ice: 5, garnish: ['straw', 'strawberry', 'lime', 'bubbles'] },
     notes: [
-      { part: 'strawberry', t: 'Fraise fraîche', s: 'Sur le bord du verre' },
-      { part: 'lime', t: 'Citron vert', s: '' },
+      { part: 'strawberry', t: 'Fraise fraîche' },
+      { part: 'lime', t: 'Citron vert' },
       { part: 'liquid', t: 'Fraises mixées', s: 'Sirop maison' },
-      { part: 'bubbles', t: 'Eau pétillante', s: '' },
+      { part: 'bubbles', t: 'Eau pétillante' },
     ] },
 
   // ---------- Shots ----------
-  { id: 'duo-shots', cat: 'shots', name: 'Duo de shots maison', price: 12, tags: ['Local'], swatch: '#e9d8ff', icon: 'shot',
-    desc: "Nos deux shots locaux aux arômes floraux : l'un laiteux, l'autre souligné d'un fin trait de lait concentré.",
+  { id: 'shot-layered', cat: 'shots', name: 'Shot bleu & rouge', price: 10, tags: ['Du comptoir'],
+    desc: "Le shot en couches du barman : un fond rouge, une couche bleue versée sur la cuillère. On ne mélange pas.",
+    model: 'layeredShot', opts: {},
+    notes: [
+      { part: 'blue', t: 'Couche bleue', s: 'Versée sur la cuillère' },
+      { part: 'red', t: 'Fond rouge', s: 'Le plus dense, en bas' },
+      { part: 'glass', t: 'Verre à shot', s: 'Cul sec !' },
+    ] },
+  { id: 'duo-shots', cat: 'shots', name: 'Duo de shots maison', price: 12, tags: ['Local'],
+    desc: "Deux shots locaux aux arômes floraux : l'un laiteux, l'autre souligné d'un fin trait de lait concentré.",
     model: 'shots', opts: {},
     notes: [
       { part: 'shot1', t: 'Shot laiteux', s: 'Arômes floraux', side: 'l' },
-      { part: 'line', t: 'Trait de lait concentré', s: 'Le secret du barman', side: 'r' },
+      { part: 'line', t: 'Trait de lait concentré', side: 'r' },
       { part: 'shot2', t: 'Shot rosé', s: 'Note de rose', side: 'r' },
-      { part: 'tray', t: 'Servis en duo', s: 'Cul sec !', side: 'l' },
+      { part: 'tray', t: 'Servis en duo', side: 'l' },
     ] },
 
   // ---------- Bières & vins ----------
-  { id: 'pression', cat: 'bieres', name: 'Bière pression', price: 9, tags: [], swatch: '#f0a62a', icon: 'beer',
+  { id: 'pression', cat: 'bieres', name: 'Bière pression', price: 9, tags: [],
     desc: "Blonde à la pression, servie bien fraîche avec un beau col de mousse.",
-    model: 'cocktail', opts: { glass: 'pint', liquid: [0xc9750f, 0xf2b437], opacity: .9, fill: .8, garnish: ['foamhead', 'bubbles'] },
+    model: 'cocktail', opts: { glass: 'pint', liquid: [0xc06a0c, 0xf0b032], fill: .8, garnish: ['foamhead', 'bubbles'] },
     notes: [
       { part: 'foamhead', t: 'Col de mousse', s: 'Deux doigts, pas plus' },
-      { part: 'liquidTop', t: 'Blonde pression', s: 'Servie à 4°C' },
-      { part: 'bubbles', t: 'Fines bulles', s: '' },
-      { part: 'glass', t: 'Verre givré', s: '' },
+      { part: 'liquidTop', t: 'Blonde pression', s: 'Servie fraîche' },
+      { part: 'bubbles', t: 'Fines bulles' },
+      { part: 'glass', t: 'Pinte' },
     ] },
-  { id: 'vin-rouge', cat: 'bieres', name: 'Verre de vin rouge', price: 14, tags: ['Tunisie'], swatch: '#8a1734', icon: 'wine',
-    desc: "Une sélection de vins tunisiens, au verre. Demandez la référence du moment.",
-    model: 'cocktail', opts: { glass: 'wine', liquid: [0x3d0614, 0x6e1029], opacity: .93, fill: .42 },
+  { id: 'vin-rouge', cat: 'bieres', name: 'Verre de vin rouge', price: 14, tags: ['Tunisie'],
+    desc: "Une sélection de vins tunisiens au verre. Demandez la référence du moment.",
+    model: 'cocktail', opts: { glass: 'wine', liquid: [0x3d0614, 0x6e1029], fill: .42 },
     notes: [
       { part: 'liquidTop', t: 'Vin rouge tunisien', s: 'Robe rubis' },
-      { part: 'glass', t: 'Verre à pied', s: 'Pour libérer les arômes' },
-      { part: 'coaster', t: 'Au verre ou en bouteille', s: 'Carte des vins sur demande' },
+      { part: 'glass', t: 'Verre à pied' },
+      { part: 'coaster', t: 'Au verre ou en bouteille' },
     ] },
 
   // ---------- Sushi ----------
-  { id: 'grand-assortiment', cat: 'sushi', name: 'Grand assortiment', price: 60, tags: ['26 pièces', 'À partager'], swatch: '#ff8a5c', icon: 'sushi',
-    desc: "Nigiris, crunchy et maki — 26 pièces fraîches à partager autour d'un cocktail.",
-    model: 'sushiPlatter', opts: {},
-    notes: [
-      { part: 'salmon', t: 'Nigiri saumon', s: 'Riz vinaigré' },
-      { part: 'tuna', t: 'Nigiri thon', s: '' },
-      { part: 'crunchy', t: 'Crunchy rolls', s: 'Tempura croustillant' },
-      { part: 'maki', t: 'Maki', s: 'Saumon, concombre, avocat' },
-      { part: 'wasabi', t: 'Wasabi', s: '' },
-      { part: 'ginger', t: 'Gingembre mariné', s: '' },
-      { part: 'soy', t: 'Sauce soja', s: '' },
-    ] },
-  { id: 'crunchy-roll', cat: 'sushi', name: 'Crunchy roll', price: 28, tags: ['8 pièces'], swatch: '#ffb36b', icon: 'sushi',
-    desc: "Riz à l'extérieur, saumon et avocat à l'intérieur, tempura croustillant, mayo épicée et teriyaki.",
+  { id: 'crunchy-roll', cat: 'sushi', name: 'Crunchy roll', price: 28, tags: ['8 pièces'],
+    desc: "Rolls panés et frits, saumon et fromage frais à cœur, nappés de mayo épicée.",
     model: 'rolls', opts: {},
     notes: [
-      { part: 'mayo', t: 'Mayo épicée', s: '' },
-      { part: 'teriyaki', t: 'Sauce teriyaki', s: '' },
-      { part: 'crunch', t: 'Éclats de tempura', s: 'Le croustillant' },
-      { part: 'filling', t: 'Saumon & avocat', s: '' },
-      { part: 'rice', t: 'Riz & sésame', s: '' },
+      { part: 'mayo', t: 'Mayo épicée', s: 'Une touche par pièce' },
+      { part: 'crunch', t: 'Panure dorée', s: 'Frite minute' },
+      { part: 'filling', t: 'Saumon & fromage frais' },
+      { part: 'plate', t: 'Assiette de 8' },
+    ] },
+  { id: 'grand-assortiment', cat: 'sushi', name: 'Grand assortiment', price: 60, tags: ['26 pièces', 'À partager'],
+    desc: "Nigiris, crunchy et maki : 26 pièces à partager autour d'un cocktail.",
+    model: 'sushiPlatter', opts: {},
+    notes: [
+      { part: 'salmon', t: 'Nigiri saumon' },
+      { part: 'tuna', t: 'Nigiri thon' },
+      { part: 'crunchy', t: 'Crunchy rolls', s: 'Panés & frits' },
+      { part: 'maki', t: 'Maki', s: 'Saumon, concombre, avocat' },
+      { part: 'wasabi', t: 'Wasabi' },
+      { part: 'ginger', t: 'Gingembre mariné' },
+      { part: 'soy', t: 'Sauce soja' },
     ] },
 
   // ---------- Pizzas ----------
-  { id: 'quatre-fromages', cat: 'pizzas', name: 'Pizza 4 Fromages', price: 27, tags: ['Coup de cœur'], swatch: '#f6d36b', icon: 'pizza',
-    desc: "Mozzarella, gorgonzola, emmental et parmesan sur une pâte fine et dorée. La préférée des habitués.",
+  { id: 'pizza-olives', cat: 'pizzas', name: 'Pizza aux olives', price: 22, tags: [],
+    desc: "Sauce tomate, mozzarella et olives noires, servie sur sa planche en bois.",
+    model: 'pizza', opts: { variant: 'olives' },
+    notes: [
+      { part: 'olive', t: 'Olives noires' },
+      { part: 'cheese0', t: 'Mozzarella', s: 'Gratinée' },
+      { part: 'sauce', t: 'Sauce tomate' },
+      { part: 'crust', t: 'Pâte fine', s: 'Bords dorés' },
+      { part: 'slice', t: 'Coupée en 8' },
+    ] },
+  { id: 'quatre-fromages', cat: 'pizzas', name: 'Pizza 4 fromages', price: 27, tags: ['Coup de cœur'],
+    desc: "Mozzarella, gorgonzola, emmental et parmesan sur une pâte fine. La préférée des habitués.",
     model: 'pizza', opts: { variant: 'fromages' },
     notes: [
-      { part: 'cheese0', t: 'Mozzarella', s: 'Filante' },
-      { part: 'cheese1', t: 'Gorgonzola', s: 'Persillé' },
-      { part: 'cheese2', t: 'Emmental', s: 'Gratiné' },
-      { part: 'cheese3', t: 'Parmesan', s: 'Affiné' },
-      { part: 'crust', t: 'Pâte fine', s: 'Bords dorés au four' },
-      { part: 'slice', t: 'Coupée en 8', s: '' },
+      { part: 'cheese0', t: 'Mozzarella' },
+      { part: 'cheese1', t: 'Gorgonzola' },
+      { part: 'cheese2', t: 'Emmental' },
+      { part: 'cheese3', t: 'Parmesan' },
+      { part: 'crust', t: 'Pâte fine' },
+      { part: 'slice', t: 'Coupée en 8' },
     ] },
-  { id: 'stroganoff', cat: 'pizzas', name: 'Pizza Stroganoff', price: 30, tags: ['Maison'], swatch: '#b9773f', icon: 'pizza',
-    desc: "Émincé de bœuf, champignons et crème, façon stroganoff, sur mozzarella.",
+  { id: 'stroganoff', cat: 'pizzas', name: 'Pizza Stroganoff', price: 30, tags: [],
+    desc: "Émincé de bœuf, champignons et crème façon stroganoff, sur mozzarella.",
     model: 'pizza', opts: { variant: 'stroganoff' },
     notes: [
-      { part: 'beef', t: 'Émincé de bœuf', s: 'Saisi' },
-      { part: 'mushroom', t: 'Champignons', s: 'Poêlés' },
-      { part: 'sauce', t: 'Crème stroganoff', s: 'Paprika doux' },
-      { part: 'crust', t: 'Pâte fine', s: '' },
-      { part: 'parsley', t: 'Persil frais', s: '' },
+      { part: 'beef', t: 'Émincé de bœuf' },
+      { part: 'mushroom', t: 'Champignons' },
+      { part: 'sauce', t: 'Crème stroganoff' },
+      { part: 'crust', t: 'Pâte fine' },
+      { part: 'parsley', t: 'Persil frais' },
     ] },
-  { id: 'pizza-ail', cat: 'pizzas', name: "Pizza à l'ail", price: 22, tags: [], swatch: '#efe2c0', icon: 'pizza',
+  { id: 'pizza-ail', cat: 'pizzas', name: "Pizza à l'ail", price: 22, tags: [],
     desc: "Crème à l'ail, mozzarella, gousses confites et persil.",
     model: 'pizza', opts: { variant: 'ail' },
     notes: [
-      { part: 'garlic', t: "Gousses d'ail confites", s: '' },
-      { part: 'sauce', t: "Crème à l'ail", s: '' },
-      { part: 'parsley', t: 'Persil', s: '' },
-      { part: 'crust', t: 'Pâte fine', s: '' },
+      { part: 'garlic', t: "Gousses d'ail confites" },
+      { part: 'sauce', t: "Crème à l'ail" },
+      { part: 'parsley', t: 'Persil' },
+      { part: 'crust', t: 'Pâte fine' },
     ] },
 
   // ---------- Tapas ----------
-  { id: 'hot-balls', cat: 'tapas', name: 'Hot Balls', price: 18, tags: ['Best-seller'], swatch: '#d9822b', icon: 'balls',
+  { id: 'hot-balls', cat: 'tapas', name: 'Hot Balls', price: 18, tags: ['Best-seller'],
     desc: "Boulettes de bœuf nappées de raclette fondue, servies brûlantes dans leur poêlon.",
     model: 'hotballs', opts: {},
     notes: [
-      { part: 'raclette', t: 'Raclette fondue', s: 'Nappée à la minute' },
+      { part: 'raclette', t: 'Raclette fondue' },
       { part: 'ball', t: 'Boulettes de bœuf', s: 'Maison' },
-      { part: 'parsley', t: 'Persil frais', s: '' },
-      { part: 'skillet', t: 'Poêlon en fonte', s: 'Attention, chaud !' },
+      { part: 'parsley', t: 'Persil frais' },
+      { part: 'skillet', t: 'Poêlon en fonte', s: 'Attention, chaud' },
     ] },
-  { id: 'planche', cat: 'tapas', name: 'Planche tapas', price: 25, tags: ['À partager'], swatch: '#9ab35a', icon: 'board',
-    desc: "Olives marinées, fromage, pain grillé et harissa : la planche parfaite pour l'afterwork.",
+  { id: 'planche', cat: 'tapas', name: 'Planche tapas', price: 25, tags: ['À partager'],
+    desc: "Olives marinées, fromage, pain grillé et harissa : la planche de l'afterwork.",
     model: 'board', opts: {},
     notes: [
-      { part: 'olives', t: 'Olives marinées', s: '' },
+      { part: 'olives', t: 'Olives marinées' },
       { part: 'harissa', t: 'Harissa', s: "À l'huile d'olive" },
-      { part: 'cheese', t: 'Fromage', s: 'En dés' },
-      { part: 'bread', t: 'Pain grillé', s: '' },
-      { part: 'board', t: 'Planche en bois', s: 'Pour 2 à 4' },
+      { part: 'cheese', t: 'Fromage en dés' },
+      { part: 'bread', t: 'Pain grillé' },
+      { part: 'board', t: 'Pour 2 à 4' },
     ] },
 ];
-
-/* Small line icons for the list swatches */
-const ICONS = {
-  cocktail: '<path d="M8 4h8l-1 16H9z"/><path d="M9 9h6"/><path d="M14 4l3-3"/>',
-  coupe: '<path d="M5 5h14c0 5-3 8-7 8s-7-3-7-8z"/><path d="M12 13v7M8 20h8"/>',
-  martini: '<path d="M4 4h16l-8 9z"/><path d="M12 13v7M8 20h8"/>',
-  wine: '<path d="M7 3h10c0 6-2 9-5 9s-5-3-5-9z"/><path d="M12 12v8M8 20h8"/>',
-  shot: '<path d="M5 6h6l-1 12H6z"/><path d="M13 6h6l-1 12h-4z"/>',
-  beer: '<path d="M6 6h10v14H6z"/><path d="M16 9h2a2 2 0 012 2v3a2 2 0 01-2 2h-2"/><path d="M6 6c0-2 2-3 3-2 1-2 4-2 5 0 1-1 3 0 2 2"/>',
-  sushi: '<ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M4 9v6c0 1.7 3.6 3 8 3s8-1.3 8-3V9"/><ellipse cx="12" cy="9" rx="3" ry="1"/>',
-  pizza: '<path d="M12 21L3 6c6-3 12-3 18 0z"/><circle cx="10" cy="9" r="1"/><circle cx="14" cy="12" r="1"/><circle cx="12" cy="16" r="1"/>',
-  balls: '<circle cx="8" cy="12" r="3.5"/><circle cx="16" cy="12" r="3.5"/><circle cx="12" cy="7" r="3.5"/><path d="M3 17h18"/>',
-  board: '<rect x="3" y="8" width="16" height="9" rx="2"/><path d="M19 12h2"/><circle cx="8" cy="12" r="1.5"/><path d="M12 11h4v3h-4z"/>',
-};
 
 /* ================================================================
  * Utilities
@@ -292,11 +295,16 @@ const texRadial = (key, stops) => canvasTex(key, 256, 256, (x, w) => {
 /* ---------- Materials ---------- */
 const std = (color, rough = .6, metal = 0, extra = {}) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
 const phys = (o) => new T.MeshPhysicalMaterial(o);
-const glassMat = () => phys({ color: 0xffffff, roughness: .04, metalness: 0, transparent: true, opacity: .2, clearcoat: 1,
-  clearcoatRoughness: .04, side: T.DoubleSide, depthWrite: false, envMapIntensity: 2.2, specularIntensity: 1 });
-const liquidMat = (opacity = .88) => phys({ color: 0xffffff, vertexColors: true, roughness: .12, transparent: opacity < 1, opacity,
-  clearcoat: 1, clearcoatRoughness: .1, envMapIntensity: 1.2, emissive: 0x220010, emissiveIntensity: .25 });
-const iceMat = () => phys({ color: 0xe6f7ff, roughness: .08, transparent: true, opacity: .5, clearcoat: 1, envMapIntensity: 2, depthWrite: false });
+const glassMat = () => phys({ color: 0xffffff, transmission: 1, thickness: .05, ior: 1.45, roughness: .03, metalness: 0,
+  clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.7, specularIntensity: 1, side: T.DoubleSide });
+const liquidMat = () => phys({ color: 0xffffff, vertexColors: true, roughness: .07, clearcoat: 1, clearcoatRoughness: .04,
+  envMapIntensity: 1.15, sheen: .3, sheenColor: 0xffffff });
+const iceMat = () => phys({ color: 0xdaeef6, roughness: .12, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.9 });
+let LOGO_TEX = null;
+const logoTex = () => {
+  if (!LOGO_TEX) { LOGO_TEX = new T.TextureLoader().load('assets/logo-512.png'); LOGO_TEX.encoding = T.sRGBEncoding; LOGO_TEX.anisotropy = 4; }
+  return LOGO_TEX;
+};
 
 /* ================================================================
  * Model building context: parts (for callouts) + build animations
@@ -327,6 +335,7 @@ const GLASSES = {
   wine:      { outer: [[.55, 0], [.55, .03], [.06, .07], [.05, .9], [.32, 1.0], [.64, 1.4], [.68, 1.85], [.56, 2.4]],
                inner: [[.03, .98], [.3, 1.04], [.6, 1.4], [.64, 1.85], [.53, 2.4]] },
   shot:      { outer: [[.3, 0], [.4, .9]], inner: [[.25, .2], [.36, .9]] },
+  rocks:     { outer: [[.64, 0], [.67, .03], [.7, 1.3]], inner: [[.6, .32], [.66, 1.3]] },
 };
 const lathe = (pts, segs = 64) => new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), segs);
 function glassGeo(def) {
@@ -365,6 +374,12 @@ function onRim(c, gx, mesh, angle, delay, name, at) {
   return c.add(mesh, { parent: pv, delay, type: 'drop', name, at });
 }
 const GARNISH = {
+  orangeIn(c, gx, d) {
+    const m = citrusWheel('orange', '#ff8c1a', '#ffd27a', '#e8650c', .42);
+    m.rotation.y = Math.PI / 2; m.rotation.x = .12;
+    m.position.set(-innerR(gx.def, gx.y0 + .5) * .62, gx.y0 + .52, .05);
+    c.add(m, { parent: gx.cg, delay: d, type: 'drop', name: 'orange', at: [0, .3, .2] });
+  },
   straw(c, gx, d) {
     const L = (gx.rimY - gx.y0) + .8, tilt = .2;
     const tex = texStripes('straw', '#ff4f8b', '#fff4f8', 10); tex.repeat.set(1, 3);
@@ -459,7 +474,7 @@ const GARNISH = {
       pos.set([Math.cos(a) * r, y, Math.sin(a) * r], i * 3); spd.push(.25 + rnd() * .5);
     }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
-    const pts = new T.Points(geo, new T.PointsMaterial({ color: 0xffffff, size: .045, transparent: true, opacity: .85, depthWrite: false,
+    const pts = new T.Points(geo, new T.PointsMaterial({ color: 0xffffff, size: .05, alphaTest: .5,
       map: texRadial('dot', [[0, 'rgba(255,255,255,1)'], [.4, 'rgba(255,255,255,.8)'], [1, 'rgba(255,255,255,0)']]) }));
     c.add(pts, { parent: gx.cg, delay: d, type: 'pop' });
     c.part('bubbles', pts, [innerR(gx.def, (gx.y0 + gx.fillY) / 2) * .5, (gx.y0 + gx.fillY) * .55, .3]);
@@ -476,9 +491,9 @@ const GARNISH = {
 };
 
 function coaster(c) {
-  const side = std(0xd93a72, .7), top = std(0xffffff, .75, 0, { map: texCoaster() });
+  const side = std(0xe9b800, .7), top = std(0xffffff, .8, 0, { map: logoTex() });
   const m = new T.Mesh(new T.CylinderGeometry(.95, .95, .05, 64), [side, top, side]);
-  m.position.y = .025;
+  m.position.y = .025; m.rotation.y = Math.PI * .5;
   return c.add(m, { delay: 0, type: 'pop', name: 'coaster', at: [-.85, .03, .3] });
 }
 
@@ -495,8 +510,8 @@ const BUILDERS = {
     const gx = { cg, def, rimR, rimY, y0, fillY };
 
     const glass = c.add(new T.Mesh(glassGeo(def), glassMat()), { parent: cg, delay: .08, type: 'drop', name: 'glass', at: [-rimR * .95, rimY * .9, rimR * .2] });
-    glass.renderOrder = 3;
-    const liq = new T.Mesh(liquidGeo(def, fillY, o.liquid), liquidMat(o.opacity ?? .88));
+    glass.userData.noShadow = true;
+    const liq = new T.Mesh(liquidGeo(def, fillY, o.liquid), liquidMat());
     liq.position.y = y0; liq.renderOrder = 1;
     c.add(liq, { parent: cg, delay: .5, type: 'fill' });
     const h = fillY - y0;
@@ -504,6 +519,12 @@ const BUILDERS = {
     c.part('liquidTop', liq, [innerR(def, fillY - .1) * .7, h * .88, innerR(def, fillY - .1) * .5]);
 
     let d = 1.35;
+    if (o.bigIce) {
+      const s = .82, m = new T.Mesh(new T.BoxGeometry(s, s, s, 1, 1, 1), iceMat());
+      m.position.set(0, y0 + s / 2 + .02, 0); m.rotation.y = .5;
+      c.add(m, { parent: cg, delay: d, type: 'drop', name: 'ice', at: [s * .3, s * .5, s * .3] });
+      d += .3;
+    }
     if (o.ice) {
       const im = iceMat();
       for (let i = 0; i < o.ice; i++) {
@@ -526,8 +547,8 @@ const BUILDERS = {
     const def = GLASSES.shot;
     [[-.48, [0xf2ece0, 0xfbf7ee], .93, 'shot1'], [.48, [0xff8fb0, 0xffd1df], .7, 'shot2']].forEach(([x, cols, op, name], i) => {
       const cg = new T.Group(); cg.position.set(x, .08, 0); cg.scale.setScalar(1.25); c.g.add(cg);
-      const g = c.add(new T.Mesh(glassGeo(def), glassMat()), { parent: cg, delay: .15 + i * .15, type: 'drop' }); g.renderOrder = 3;
-      const fillY = .82, liq = new T.Mesh(liquidGeo(def, fillY, cols), liquidMat(op)); liq.position.y = def.inner[0][1]; liq.renderOrder = 1;
+      const g = c.add(new T.Mesh(glassGeo(def), glassMat()), { parent: cg, delay: .15 + i * .15, type: 'drop' }); g.userData.noShadow = true;
+      const fillY = .82, liq = new T.Mesh(liquidGeo(def, fillY, cols), liquidMat()); liq.position.y = def.inner[0][1]; liq.renderOrder = 1;
       c.add(liq, { parent: cg, delay: .7 + i * .2, type: 'fill', name, at: [x < 0 ? -.3 : .3, .35, .15] });
       if (i === 1) {
         const ly = .5, r = innerR(def, ly) * .97;
@@ -609,38 +630,64 @@ const BUILDERS = {
   },
 
   rolls(c) {
-    const plate = new T.Mesh(new T.BoxGeometry(3.4, .08, 1.0), std(0xf7f3ec, .3)); plate.position.y = .04;
-    c.add(plate, { delay: 0, type: 'pop' });
-    const sesame = texSpeckle('sesame', '#fbf8f0', '#d8c9a3'); let d = .25;
+    const plate = new T.Mesh(lathe([[.001, 0], [1.5, 0], [1.75, .14], [1.7, .16], [1.45, .06], [.001, .06]], 72), std(0xf6f3ee, .25));
+    c.add(plate, { delay: 0, type: 'pop', name: 'plate', at: [1.62, .12, .5] });
+    const panko = std(0xffffff, .95, 0, { map: texSpeckle('panko', '#c9862f', '#7a4410') });
+    const rice = std(0xfbf8f0, .9), cream = std(0xfff6e8, .7), sal = std(0xff7f50, .45);
+    const mayo = phys({ color: 0xff7a24, roughness: .25, clearcoat: .8 });
+    const d = .25;
     for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2 + .2, r = i % 2 ? 1.04 : .98;
       const g = new T.Group();
-      const r = new T.Mesh(new T.CylinderGeometry(.19, .19, .26, 28), std(0xffffff, .9, 0, { map: sesame })); r.position.y = .13; g.add(r);
-      const ring = new T.Mesh(new T.RingGeometry(.09, .15, 28), std(0x16201a, .7, 0, { side: T.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = .262; g.add(ring);
-      const sal = new T.Mesh(new T.CircleGeometry(.09, 20, 0, Math.PI), std(0xff7f50, .4)); sal.rotation.x = -Math.PI / 2; sal.position.y = .263; g.add(sal);
-      const avo = new T.Mesh(new T.CircleGeometry(.09, 20, Math.PI, Math.PI), std(0x9ccc65, .5)); avo.rotation.x = -Math.PI / 2; avo.position.y = .263; g.add(avo);
-      const bitMat = std(0xf0a640, .8);
-      for (let k = 0; k < 7; k++) { const b = new T.Mesh(new T.BoxGeometry(.06, .03, .05), bitMat);
-        b.position.set((rnd() - .5) * .26, .28, (rnd() - .5) * .26); b.rotation.set(rnd(), rnd() * 3, rnd()); g.add(b); }
-      g.position.set(-1.4 + i * .4, .08, 0); g.rotation.x = -.06;
-      c.add(g, { delay: d + i * .06, type: 'drop' });
-      if (i === 2) { c.part('rice', r, [0, -.04, .19]); c.part('filling', sal, [0, 0, 0]); c.part('crunch', g, [0, .29, 0]); }
+      const body = new T.Mesh(new T.CylinderGeometry(.27, .29, .3, 28), panko); body.position.y = .15; g.add(body);
+      for (let k = 0; k < 16; k++) { // rough panko crumbs
+        const b = new T.Mesh(new T.IcosahedronGeometry(.03 + rnd() * .025, 0), panko), aa = rnd() * 7;
+        b.position.set(Math.cos(aa) * .285, .04 + rnd() * .23, Math.sin(aa) * .285); b.rotation.set(rnd() * 3, rnd() * 3, 0); g.add(b);
+      }
+      const face = new T.Mesh(new T.CircleGeometry(.235, 28), rice); face.rotation.x = -Math.PI / 2; face.position.y = .302; g.add(face);
+      const nori = new T.Mesh(new T.RingGeometry(.13, .16, 28), std(0x16201a, .7, 0, { side: T.DoubleSide })); nori.rotation.x = -Math.PI / 2; nori.position.y = .304; g.add(nori);
+      const fs = new T.Mesh(new T.CircleGeometry(.13, 20, 0, Math.PI), sal); fs.rotation.x = -Math.PI / 2; fs.position.y = .305; g.add(fs);
+      const fc = new T.Mesh(new T.CircleGeometry(.13, 20, Math.PI, Math.PI), cream); fc.rotation.x = -Math.PI / 2; fc.position.y = .305; g.add(fc);
+      const dollop = new T.Mesh(new T.SphereGeometry(.12, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), mayo); dollop.scale.set(1, .8, 1); dollop.position.set(.04, .3, -.02); g.add(dollop);
+      const tip = new T.Mesh(new T.ConeGeometry(.05, .1, 12), mayo); tip.position.set(.04, .42, -.02); g.add(tip);
+      g.position.set(Math.cos(a) * r, .06, Math.sin(a) * r); g.rotation.y = -a;
+      c.add(g, { delay: d + i * .07, type: 'drop' });
+      if (i === 2) { c.part('crunch', body, [0, -.02, .3]); c.part('filling', fs, [0, 0, 0]); c.part('mayo', tip, [0, .05, 0]); }
     }
-    d += .8;
-    const zig = (yOff, zAmp, color, name, delay, phase) => {
-      const pts = []; for (let i = 0; i <= 40; i++) { const x = -1.55 + i * (3.1 / 40); pts.push(V(x, .41 + yOff, Math.sin(i * .48 + phase) * zAmp)); }
-      const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 160, .022, 8), phys({ color, roughness: .2, clearcoat: 1 }));
-      c.add(m, { delay, type: 'pop', name, at: [0, 0, 0] });
-      c.parts[name].at.copy(pts[30]);
-    };
-    zig(0, .13, 0xff7a3d, 'mayo', d, 0);
-    zig(.015, .1, 0x4a1f0c, 'teriyaki', d + .2, 2.2);
+    const gm = std(0xffb3b8, .5, 0, { side: T.DoubleSide }); // pickled ginger in the middle
+    for (let i = 0; i < 5; i++) {
+      const s2 = new T.Mesh(new T.CircleGeometry(.17, 16), gm);
+      s2.position.set((rnd() - .5) * .15, .1 + i * .03, (rnd() - .5) * .15); s2.rotation.set(-1.2 + rnd() * .5, rnd() * 3, rnd() * .4);
+      c.add(s2, { delay: d + .7 + i * .04, type: 'pop' });
+    }
+  },
+
+  layeredShot(c) {
+    const matTex = canvasTex('barmat', 256, 256, (x, w) => {
+      x.fillStyle = '#161616'; x.fillRect(0, 0, w, w); x.fillStyle = '#303030';
+      for (let yy = 8; yy < w; yy += 16) for (let xx = 8; xx < w; xx += 16) { x.beginPath(); x.arc(xx, yy, 5, 0, 7); x.fill(); }
+    }, [3, 2]);
+    const mat = new T.Mesh(new T.BoxGeometry(2.6, .06, 1.7), std(0xffffff, .85, 0, { map: matTex }));
+    mat.position.y = .03; c.add(mat, { delay: 0, type: 'pop', name: 'mat', at: [-1.2, .06, .6] });
+    const def = GLASSES.shot, cg = new T.Group(); cg.position.y = .06; cg.scale.setScalar(1.9); c.g.add(cg);
+    const g = c.add(new T.Mesh(glassGeo(def), glassMat()), { parent: cg, delay: .15, type: 'drop', name: 'glass', at: [-.39, .75, .08] });
+    g.userData.noShadow = true;
+    const y0 = def.inner[0][1], split = .5, top = .84;
+    const red = new T.Mesh(liquidGeo(def, split, [0x7a000e, 0xd0102a]), liquidMat()); red.position.y = y0;
+    c.add(red, { parent: cg, delay: .6, type: 'fill', name: 'red', at: [-.22, (split - y0) * .45, .14] });
+    const bg = lathe([[0, split], [innerR(def, split) * .965, split], [innerR(def, top) * .965, top], [0, top]], 56); bg.translate(0, -split, 0);
+    const cols = [], cA = new T.Color(0x0a5cff), cB = new T.Color(0x3fd0ff), cc = new T.Color(), P = bg.attributes.position;
+    for (let i = 0; i < P.count; i++) { cc.copy(cA).lerp(cB, clamp(P.getY(i) / (top - split), 0, 1)); cols.push(cc.r, cc.g, cc.b); }
+    bg.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
+    const blue = new T.Mesh(bg, liquidMat()); blue.position.y = split;
+    c.add(blue, { parent: cg, delay: 1.3, type: 'fill', name: 'blue', at: [.26, (top - split) * .6, .14] });
   },
 
   pizza(c, o) {
     const v = o.variant, R = 1.55, N = 8;
     const board = new T.Mesh(new T.CylinderGeometry(R + .25, R + .25, .1, 64), std(0xffffff, .6, 0, { map: texWood() }));
     board.position.y = .05; c.add(board, { delay: 0, type: 'pop' });
-    const dough = std(0xedc48c, .85), crustM = std(0xc98a3f, .7), sauceCol = v === 'fromages' ? 0xc8402a : v === 'ail' ? 0xf4ead0 : 0xe8c9a0;
+    const dough = std(0xedc48c, .85), crustM = std(0xc98a3f, .7), sauceCol = v === 'fromages' || v === 'olives' ? 0xb8321c : v === 'ail' ? 0xf4ead0 : 0xe8c9a0;
     const sauceM = std(sauceCol, .5);
     const cheeseMats = v === 'fromages'
       ? [std(0xfff1d0, .45), std(0xffffff, .5, 0, { map: texGorgonzola() }), std(0xf8d76d, .4), std(0xf0c060, .7, 0, { map: texSpeckle('parm', '#f2cf7a', '#c79436') })]
@@ -652,7 +699,8 @@ const BUILDERS = {
       const base = new T.Mesh(new T.CylinderGeometry(R - .08, R - .08, .08, 10, 1, false, th0, tl), dough); base.position.y = .14; sl.add(base);
       const sauce = new T.Mesh(new T.CylinderGeometry(R - .16, R - .16, .02, 10, 1, false, th0, tl), sauceM); sauce.position.y = .19; sl.add(sauce);
       const cm = cheeseMats[v === 'fromages' ? Math.floor(i / 2) : 0];
-      const cheese = new T.Mesh(new T.CylinderGeometry(R - .22, R - .22, .03, 10, 1, false, th0, tl), cm); cheese.position.y = .21; sl.add(cheese);
+      const cr = v === 'olives' ? R - .42 : R - .22;
+      const cheese = new T.Mesh(new T.CylinderGeometry(cr, cr, .03, 10, 1, false, th0, tl), cm); cheese.position.y = .21; sl.add(cheese);
       const tg = new T.TorusGeometry(R - .12, .11, 10, 10, tl); tg.rotateX(-Math.PI / 2);
       const crust = new T.Mesh(tg, crustM); crust.rotation.y = th0 - Math.PI / 2; crust.position.y = .17; sl.add(crust);
       const mid = th0 + tl / 2, dir = V(Math.sin(mid), 0, Math.cos(mid));
@@ -660,6 +708,11 @@ const BUILDERS = {
       if (v === 'fromages') {
         c.part('cheese' + Math.floor(i / 2), cheese, [Math.sin(mid) * R * .55, .02, Math.cos(mid) * R * .55]);
         for (let k = 0; k < 2; k++) { const ol = new T.Mesh(new T.TorusGeometry(.05, .025, 8, 16), std(0x1a1a1a, .3)); ol.rotation.x = -Math.PI / 2; put(ol, .4 + rnd() * .9, .235); }
+      }
+      if (v === 'olives') {
+        if (i === 2) c.part('cheese0', cheese, [Math.sin(mid) * R * .5, .02, Math.cos(mid) * R * .5]);
+        for (let k = 0; k < 4; k++) { const ol = new T.Mesh(new T.TorusGeometry(.055, .03, 10, 18), std(0x15100f, .25)); ol.rotation.x = -Math.PI / 2; put(ol, .25 + rnd() * 1.05, .24);
+          if (i === 4 && k === 0) c.part('olive', ol, [0, .03, 0]); }
       }
       if (v === 'stroganoff') {
         for (let k = 0; k < 4; k++) { const b = new T.Mesh(new T.BoxGeometry(.24, .05, .08), std(0x6b3a22, .7)); b.rotation.y = rnd() * 3; put(b, .3 + rnd() * 1, .245);
@@ -671,7 +724,8 @@ const BUILDERS = {
         for (let k = 0; k < 3; k++) { const g = new T.Mesh(new T.SphereGeometry(.07, 12, 8), std(0xf3e2b5, .4)); g.scale.set(1, .6, 1.5); g.rotation.y = rnd() * 3; put(g, .3 + rnd() * 1, .25);
           if (i === 1 && k === 0) c.part('garlic', g, [0, .04, 0]); }
       }
-      if (v !== 'fromages') {
+      if (v === 'olives' && i === 7) c.part('sauce', sauce, [Math.sin(mid) * (R - .25), .01, Math.cos(mid) * (R - .25)]);
+      if (v !== 'fromages' && v !== 'olives') {
         for (let k = 0; k < 8; k++) { const p = new T.Mesh(new T.BoxGeometry(.035, .01, .035), std(0x2e7d32, .6)); p.rotation.y = rnd() * 3; put(p, .2 + rnd() * 1.1, .25);
           if (i === 6 && k === 0) c.part('parsley', p, [0, 0, 0]); }
         if (i === 7) c.part('sauce', sauce, [Math.sin(mid) * (R - .2), .01, Math.cos(mid) * (R - .2)]);
@@ -751,7 +805,8 @@ const BUILDERS = {
 };
 
 /* ================================================================
- * Scene
+ * Scene — the bar: bottle-green wall, a yellow sun painted on it,
+ * a walnut/copper bar top, Edison bulbs out of focus behind.
  * ================================================================ */
 const stage = document.getElementById('stage');
 const canvas = document.getElementById('gl');
@@ -759,76 +814,105 @@ const svg = document.getElementById('leaders');
 const labelsEl = document.getElementById('labels');
 const infoEl = document.getElementById('info');
 
+const WALL = 0x123b2a;
 let renderer;
 try {
-  renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 } catch (e) {
-  document.getElementById('loader').innerHTML = "La 3D n'est pas disponible sur cet appareil — le menu reste consultable à droite.";
+  document.getElementById('loader').textContent = "La 3D n'est pas disponible sur cet appareil. La carte reste consultable.";
 }
 const scene = new T.Scene();
-const camera = new T.PerspectiveCamera(34, 1, .1, 100);
+scene.background = new T.Color(WALL);
+scene.fog = new T.Fog(WALL, 12, 30);
+const camera = new T.PerspectiveCamera(32, 1, .1, 120);
 const turntable = new T.Group(); scene.add(turntable);
+let sunDisc, bulbs, keyLight;
 
 if (renderer) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.outputEncoding = T.sRGBEncoding;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
 
-  // Environment for reflections: a sunset room with pink/warm/teal panels
+  // Reflection environment: a warm bar room (green walls, bulb strip, a yellow glow)
   const env = new T.Scene();
   const roomGeo = new T.SphereGeometry(20, 32, 16), cols = [], cc = new T.Color();
-  const top = new T.Color(0x14122e), mid = new T.Color(0x7a2c48), bot = new T.Color(0x05101a);
+  const top = new T.Color(0x2a1a0e), mid = new T.Color(0x1d4a33), bot = new T.Color(0x2b1608);
   for (let i = 0; i < roomGeo.attributes.position.count; i++) {
     const y = roomGeo.attributes.position.getY(i) / 20;
-    if (y > 0) cc.copy(mid).lerp(top, Math.pow(y, .6)); else cc.copy(mid).lerp(bot, Math.pow(-y, .4));
+    if (y > 0) cc.copy(mid).lerp(top, Math.pow(y, .7)); else cc.copy(mid).lerp(bot, Math.pow(-y, .5));
     cols.push(cc.r, cc.g, cc.b);
   }
   roomGeo.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
   env.add(new T.Mesh(roomGeo, new T.MeshBasicMaterial({ side: T.BackSide, vertexColors: true })));
   const panel = (c, s, p, w, h) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(s), side: T.DoubleSide })); m.position.copy(p); m.lookAt(0, 0, 0); env.add(m); };
-  panel(0xfff1dd, 2.2, V(4, 8, 8), 8, 5);
-  panel(0xff4f8b, 1.6, V(-10, 3, 2), 4, 10);
-  panel(0x5fd6ff, 1.2, V(9, 2, -8), 3, 8);
+  panel(0xffd9a0, 4, V(3, 9, 6), 10, 3);      // bulb strip above the bar
+  panel(0xfcd205, 1.5, V(0, 3, -12), 10, 10);  // the yellow sun on the back wall
   const pm = new T.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(env, .04).texture;
 
-  scene.add(new T.HemisphereLight(0xffd9e6, 0x0b2233, .55));
-  const key = new T.DirectionalLight(0xfff0e0, 1.6); key.position.set(4, 7, 6); scene.add(key);
-  const pink = new T.PointLight(0xff4f8b, 1.4, 14); pink.position.set(-4, 2.5, 2); scene.add(pink);
-  const rim = new T.DirectionalLight(0x6fd8ff, .9); rim.position.set(-2, 3, -6); scene.add(rim);
+  scene.add(new T.HemisphereLight(0xffe2b8, 0x1b2a1e, .5));
+  keyLight = new T.DirectionalLight(0xffe3c2, 2.1);
+  keyLight.position.set(3.5, 8, 5);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(2048, 2048);
+  keyLight.shadow.radius = 6;
+  keyLight.shadow.bias = -.0004;
+  keyLight.shadow.normalBias = .02;
+  Object.assign(keyLight.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 22 });
+  scene.add(keyLight);
+  const warm = new T.PointLight(0xffa64d, 1.1, 16); warm.position.set(-4, 3.5, 2.5); scene.add(warm);
+  const rim = new T.DirectionalLight(0xfff1d6, .7); rim.position.set(-2, 4, -6); scene.add(rim);
 
-  // Bar counter podium with a neon ring
-  var podiumG = new T.Group(); scene.add(podiumG);
-  const podium = new T.Mesh(new T.CylinderGeometry(3.6, 3.7, .16, 96), phys({ color: 0x0c0710, roughness: .35, metalness: .1, clearcoat: .4, clearcoatRoughness: .45, envMapIntensity: .18 }));
-  podium.position.y = -.08; podiumG.add(podium);
-  const ringGeo = new T.TorusGeometry(3.62, .028, 8, 160); ringGeo.rotateX(Math.PI / 2);
-  const ring = new T.Mesh(ringGeo, new T.MeshBasicMaterial({ color: 0xff6fa0, toneMapped: false })); ring.position.y = -.005; podiumG.add(ring);
-  const glow = new T.Mesh(new T.PlaneGeometry(10, 10), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-    map: texRadial('ringglow', [[0, 'rgba(255,79,139,0)'], [.64, 'rgba(255,79,139,0)'], [.72, 'rgba(255,79,139,.4)'], [.78, 'rgba(255,79,139,0)'], [1, 'rgba(255,79,139,0)']]) }));
-  glow.rotation.x = -Math.PI / 2; glow.position.y = .002; podiumG.add(glow);
+  // Walnut bar top with copper glints
+  const woodTop = canvasTex('bartop', 1024, 1024, (x, w, h) => {
+    x.fillStyle = '#5a2f17'; x.fillRect(0, 0, w, h); seed = 21;
+    const planks = 6, ph = h / planks;
+    for (let p = 0; p < planks; p++) {
+      const tone = 70 + rnd() * 30;
+      x.fillStyle = `rgb(${tone + 20},${tone * .55},${tone * .28})`; x.globalAlpha = .55; x.fillRect(0, p * ph, w, ph); x.globalAlpha = 1;
+      for (let i = 0; i < 70; i++) {
+        x.strokeStyle = `rgba(${30 + rnd() * 30},${14 + rnd() * 12},6,${.12 + rnd() * .3})`; x.lineWidth = .6 + rnd() * 2.2;
+        const y = p * ph + rnd() * ph; x.beginPath(); x.moveTo(0, y);
+        for (let px = 0; px <= w; px += 24) x.lineTo(px, y + Math.sin(px * .012 + i) * 3 + Math.sin(px * .05 + p) * 1.2);
+        x.stroke();
+      }
+      x.fillStyle = 'rgba(20,8,2,.8)'; x.fillRect(0, p * ph, w, 3);
+    }
+  }, [5, 5]);
+  const table = new T.Mesh(new T.PlaneGeometry(60, 60), phys({ map: woodTop, roughness: .5, metalness: .02, clearcoat: .3, clearcoatRoughness: .35, envMapIntensity: .45, color: 0xe6d2c4 }));
+  table.rotation.x = -Math.PI / 2; table.receiveShadow = true; scene.add(table);
 
-  // Soft contact shadow, resized per item
-  var shadow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: .75,
-    map: texRadial('shadow', [[0, 'rgba(0,0,0,.75)'], [.5, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,0)']]) }));
-  shadow.rotation.x = -Math.PI / 2; shadow.position.y = .004; scene.add(shadow);
+  // The yellow sun painted on the wall, brushed edge like the logo
+  const sunTex = canvasTex('sun', 1024, 1024, (x, w) => {
+    const c = w / 2; x.clearRect(0, 0, w, w); seed = 4;
+    x.fillStyle = '#fcd205'; x.beginPath(); x.arc(c, c, c * .9, 0, 7); x.fill();
+    for (let i = 0; i < 260; i++) {
+      const a = rnd() * Math.PI * 2, r = c * (.86 + rnd() * .1), len = .05 + rnd() * .35;
+      x.strokeStyle = `rgba(252,210,5,${.4 + rnd() * .6})`; x.lineWidth = 1 + rnd() * 5;
+      x.beginPath(); x.arc(c, c, r, a, a + len); x.stroke();
+    }
+  });
+  sunDisc = new T.Mesh(new T.CircleGeometry(1, 64), new T.MeshBasicMaterial({ map: sunTex, alphaTest: .45, fog: false, toneMapped: false, color: 0xd9b504 }));
+  scene.add(sunDisc);
 
-  // Floating sparkles
-  var sparkN = 140, sparkPos = new Float32Array(sparkN * 3);
-  seed = 99;
-  for (let i = 0; i < sparkN; i++) { const a = rnd() * 7, r = 2 + rnd() * 6; sparkPos.set([Math.cos(a) * r, rnd() * 6, Math.sin(a) * r - 2], i * 3); }
-  var sparkGeo = new T.BufferGeometry(); sparkGeo.setAttribute('position', new T.BufferAttribute(sparkPos, 3));
-  scene.add(new T.Points(sparkGeo, new T.PointsMaterial({ size: .09, transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: 0xffb3cc,
-    map: texRadial('spark', [[0, 'rgba(255,255,255,1)'], [.3, 'rgba(255,200,220,.6)'], [1, 'rgba(255,79,139,0)']]) })));
+  // Edison bulbs, far and out of focus
+  const N = 26, pos = new Float32Array(N * 3); seed = 77;
+  for (let i = 0; i < N; i++) pos.set([(rnd() - .5) * 26, 3.5 + rnd() * 5, -14 - rnd() * 6], i * 3);
+  const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(pos, 3));
+  bulbs = new T.Points(bg, new T.PointsMaterial({ size: 1.4, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false,
+    map: texRadial('bulb', [[0, 'rgba(255,214,150,.95)'], [.18, 'rgba(255,190,110,.55)'], [.5, 'rgba(255,150,60,.12)'], [1, 'rgba(255,140,40,0)']]) }));
+  scene.add(bulbs);
 }
 
 /* ================================================================
  * Item switching, build animation, callouts
  * ================================================================ */
 const DUR = { drop: .75, fill: 1.0, pop: .55, rise: .7 };
-let podiumGoal = 1;
 let current = null, leaving = [], token = 0;
-const camGoal = { pos: V(0, 3, 9), look: V(0, 1, 0) }, camLook = V(0, 1, 0);
+const camGoal = { pos: V(0, 3, 9), look: V(0, 1, 0) }, camLook = V(0, 1, 0), sunGoal = { pos: V(0, 2, -4), r: 2 };
 let userRot = 0, userTilt = 0, dragging = false, lastInteract = -10, clock = 0;
 
 function disposeTree(o) {
@@ -853,12 +937,19 @@ function show(item) {
   const narrow = stage.clientWidth < 600;
   const fit = Math.min(vf * (narrow ? .62 : .72), hf * (narrow ? .6 : .5));
   const dist = sphere.radius / Math.sin(fit / 2);
-  const elev = item.model === 'cocktail' || item.model === 'shots' ? .2 : .55;
+  const elev = ['cocktail', 'shots', 'layeredShot'].includes(item.model) ? .16 : .62;
   camGoal.look.set(sphere.center.x, sphere.center.y - sphere.radius * (narrow ? .18 : .08), sphere.center.z);
   camGoal.pos.set(camGoal.look.x, camGoal.look.y + Math.sin(elev) * dist, camGoal.look.z + Math.cos(elev) * dist);
   const sz = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 1.25;
-  shadow.scale.set(sz, sz, 1);
-  podiumGoal = clamp(sz * .62 / 3.6, .55, 1.1);
+  // the yellow sun sits on the wall behind the dish; fog fades the bar top into the wall
+  const back = Math.max(2.6, sphere.radius * 2.1), sunR = sphere.radius * (elev > .3 ? 1.5 : 1.25);
+  sunGoal.pos.set(sphere.center.x + sphere.radius * .35, Math.max(sunR * .55, sphere.center.y + sphere.radius * .25), sphere.center.z - back);
+  sunGoal.r = sunR;
+  scene.fog.near = dist * 1.05; scene.fog.far = dist * 2.6 + back;
+  keyLight.shadow.camera.left = keyLight.shadow.camera.bottom = -Math.max(3, sz);
+  keyLight.shadow.camera.right = keyLight.shadow.camera.top = Math.max(3, sz);
+  keyLight.shadow.camera.updateProjectionMatrix();
+  c.g.traverse(o => { if (o.isMesh) { o.castShadow = !o.userData.noShadow; o.receiveShadow = true; } });
 
   // record final transforms, then hide for the build animation
   c.anims.forEach(a => { a.p = a.m.position.clone(); a.s = a.m.scale.clone(); a.ry = a.m.rotation.y; });
@@ -904,14 +995,15 @@ function runBuild(cur) {
 
 /* ---------- Callout DOM ---------- */
 function buildLabels(cur) {
-  labelsEl.innerHTML = ''; svg.innerHTML = '';
+  labelsEl.innerHTML = '';
+  svg.innerHTML = '<defs><marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z"/></marker></defs>';
   cur.notes.forEach(n => {
     const el = document.createElement('div'); el.className = 'label ' + n.side;
     el.innerHTML = `<b></b>${n.s ? '<span></span>' : ''}`;
     el.querySelector('b').textContent = n.t; if (n.s) el.querySelector('span').textContent = n.s;
     labelsEl.appendChild(el); n.el = el;
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    g.innerHTML = '<path pathLength="1"/><circle class="ring" r="5"/><circle class="dot" r="3.6"/>';
+    g.innerHTML = '<path class="lead" pathLength="1"/><circle class="ring" r="6"/><circle class="dot" r="2.6"/>';
     svg.appendChild(g); n.g = g; n.path = g.querySelector('path'); n.dot = g.querySelector('.dot'); n.ring = g.querySelector('.ring');
   });
   layoutLabels();
@@ -949,8 +1041,12 @@ function updateLeaders() {
     const back = tmpV.clone().sub(ctr).dot(camDir) > .25;
     tmpV.project(camera);
     const ax = (tmpV.x * .5 + .5) * W, ay = (-tmpV.y * .5 + .5) * H;
-    const ex = n.side === 'l' ? n.lx + n.w : n.lx, elbow = n.side === 'l' ? ex + 26 : ex - 26;
-    n.path.setAttribute('d', `M${ex.toFixed(1)},${n.ly.toFixed(1)} L${elbow.toFixed(1)},${n.ly.toFixed(1)} L${ax.toFixed(1)},${ay.toFixed(1)}`);
+    // a hand-drawn style curve: leaves the label horizontally, bends into the part, stops just short with an arrowhead
+    const ex = n.side === 'l' ? n.lx + n.w + 6 : n.lx - 6, ey = n.ly;
+    const cx = ex + (ax - ex) * .62, cy = ey - Math.min(40, Math.abs(ax - ex) * .12);
+    let tx = ax - cx, ty = ay - cy; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+    const bx = ax - tx * 9, by = ay - ty * 9;
+    n.path.setAttribute('d', `M${ex.toFixed(1)},${ey.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${bx.toFixed(1)},${by.toFixed(1)}`);
     n.dot.setAttribute('cx', ax.toFixed(1)); n.dot.setAttribute('cy', ay.toFixed(1));
     n.ring.setAttribute('cx', ax.toFixed(1)); n.ring.setAttribute('cy', ay.toFixed(1));
     n.g.classList.toggle('back', back);
@@ -958,7 +1054,7 @@ function updateLeaders() {
 }
 
 /* ---------- Info panel ---------- */
-const priceHTML = p => `${p}<small>DT</small>`;
+const priceHTML = p => `${p}<small> DT</small>`;
 function updateInfo(item) {
   infoEl.classList.add('swap');
   setTimeout(() => {
@@ -993,10 +1089,10 @@ function renderItems() {
     const li = document.createElement('li'); li.style.animationDelay = (idx * 60) + 'ms';
     const b = document.createElement('button'); b.className = 'item'; b.type = 'button';
     b.setAttribute('aria-current', activeItem === item);
-    b.innerHTML = `<span class="swatch" style="--sw:${item.swatch}"><svg viewBox="0 0 24 24">${ICONS[item.icon] || ''}</svg></span>
-      <span><span class="item-name"></span><span class="item-desc"></span></span><span class="item-price">${priceHTML(item.price)}</span>`;
+    b.innerHTML = `<span class="item-line"><span class="item-name"></span><span class="leader" aria-hidden="true"></span><span class="item-price">${priceHTML(item.price)}</span></span>
+      <span class="item-desc"></span><span class="item-tags"></span>`;
     b.querySelector('.item-name').textContent = item.name;
-    if (item.tags && item.tags[0]) { const t = document.createElement('span'); t.className = 'badge'; t.textContent = item.tags[0]; b.querySelector('.item-name').appendChild(t); }
+    (item.tags || []).forEach(tg => { const t = document.createElement('span'); t.className = 'badge'; t.textContent = tg; b.querySelector('.item-tags').appendChild(t); });
     b.querySelector('.item-desc').textContent = item.desc;
     b.onclick = () => { select(item); if (innerWidth <= 920) stage.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     li.appendChild(b); itemsEl.appendChild(li);
@@ -1061,10 +1157,9 @@ function frame(now) {
   }
 
   const k = 1 - Math.exp(-dt * 3.2);
-  podiumG.scale.setScalar(podiumG.scale.x + (podiumGoal - podiumG.scale.x) * k);
+  if (sunDisc) { sunDisc.position.lerp(sunGoal.pos, k); const r = sunDisc.scale.x + (sunGoal.r - sunDisc.scale.x) * k; sunDisc.scale.set(r, r, 1); sunDisc.lookAt(camera.position.x, sunDisc.position.y, camera.position.z); }
   camera.position.lerp(camGoal.pos, k); camLook.lerp(camGoal.look, k); camera.lookAt(camLook);
 
-  if (sparkGeo) { const p = sparkGeo.attributes.position; for (let i = 0; i < sparkN; i++) { let y = p.getY(i) + dt * .18; if (y > 6) y = 0; p.setY(i, y); } p.needsUpdate = true; }
 
   renderer.render(scene, camera);
   updateLeaders();
