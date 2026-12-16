@@ -130,7 +130,7 @@ const roll = (style, fill, price, n) => {
 };
 
 const pizza = (name, price, desc, opts, notes) => ({ id: slug('pizza-' + name), cat: 'pizzas', name, price, desc, model: 'pizza', opts,
-  notes: [...notes, { part: 'crust', t: 'Pâte maison', s: 'Bords dorés' }, { part: 'slice', t: 'Coupée en 8' }] });
+  notes: [...notes, { part: 'crust', t: 'Pâte maison', s: 'Bords dorés' }, { part: 'slice', t: 'Pizza triangle', s: 'Coupée en 4' }] });
 
 const dish = (cat, group, name, price, kind, desc, notes, tags = []) => ({ id: slug(`${cat}-${name}`), cat, group, name, price, tags, desc, model: 'dish', opts: { kind }, notes });
 
@@ -1048,9 +1048,11 @@ const BUILDERS = {
   },
 
   pizza(c, o) {
-    const R = 1.55, N = 8;
-    const board = new T.Mesh(new T.CylinderGeometry(R + .25, R + .25, .1, 64), std(0xffffff, .6, 0, { map: texWood() }));
-    board.position.y = .05; c.add(board, { delay: 0, type: 'pop' });
+    const TR = 1.95; // corner distance from the centre
+    const bshape = new T.Shape(); [0, 1, 2].forEach(k => { const a = -Math.PI / 2 + k * Math.PI * 2 / 3, r = TR + .42; bshape[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, -Math.sin(a) * r); });
+    const bgeo = new T.ExtrudeGeometry(bshape, { depth: .08, bevelEnabled: true, bevelThickness: .02, bevelSize: .12, bevelSegments: 3 }); bgeo.rotateX(-Math.PI / 2);
+    const wood = std(0xffffff, .6, 0, { map: texWood() }); wood.map = wood.map.clone(); wood.map.needsUpdate = true; wood.map.wrapS = wood.map.wrapT = T.RepeatWrapping; wood.map.repeat.set(.25, .25);
+    const board = new T.Mesh(bgeo, wood); board.position.y = .02; c.add(board, { delay: 0, type: 'pop' });
     const dough = std(0xedc48c, .85), crustM = std(0xc98a3f, .7);
     const sauceM = std(o.sauce === 'creme' ? 0xf4ead0 : 0xb8321c, .5);
     const cheeseMats = o.fromages
@@ -1069,35 +1071,49 @@ const BUILDERS = {
       mince: () => lump(.05, meatM(), 1, .7, 1),
       hot: () => { const m = new T.Mesh(new T.SphereGeometry(.05, 10, 8), phys({ color: 0xc0201a, roughness: .2, clearcoat: .8 })); m.scale.y = .4; return m; },
     };
-    const len = Math.PI * 2 / N;
-    for (let i = 0; i < N; i++) {
+    // The house pizza is a triangle: cut into four triangles (three corners + the middle one)
+    const v2 = (x, z) => new T.Vector2(x, z), cen = (t) => t.reduce((a, p) => a.add(p.clone().multiplyScalar(1 / 3)), v2(0, 0));
+    const corner = k => { const a = -Math.PI / 2 + k * Math.PI * 2 / 3; return v2(Math.cos(a) * TR, Math.sin(a) * TR); };
+    const A = corner(0), B = corner(1), C = corner(2), mid = (p, q) => p.clone().add(q).multiplyScalar(.5);
+    const mAB = mid(A, B), mBC = mid(B, C), mCA = mid(C, A);
+    const SL = [[A, mAB, mCA], [mAB, B, mBC], [mCA, mBC, C], [mAB, mBC, mCA]];
+    const OUTER = [[[A, mAB], [mCA, A]], [[mAB, B], [B, mBC]], [[mBC, C], [C, mCA]], []];
+    const inset = (t, d) => { const cc = cen(t); return t.map(p => { const v = p.clone().sub(cc); return cc.clone().add(v.multiplyScalar(Math.max(0, 1 - d / v.length()))); }); };
+    const slab = (t, h, mat, y) => {
+      const sh = new T.Shape(t.map(p => v2(p.x, -p.y)));
+      const geo = new T.ExtrudeGeometry(sh, { depth: h, bevelEnabled: true, bevelThickness: .015, bevelSize: .03, bevelSegments: 2, curveSegments: 4 });
+      geo.rotateX(-Math.PI / 2); const m = new T.Mesh(geo, mat); m.position.y = y; return m;
+    };
+    const inTri = t => { let a = rnd(), b = rnd(); if (a + b > 1) { a = 1 - a; b = 1 - b; } return t[0].clone().add(t[1].clone().sub(t[0]).multiplyScalar(a)).add(t[2].clone().sub(t[0]).multiplyScalar(b)); };
+    const toCen = (p, d) => p.clone().add(v2(0, 0).sub(p).normalize().multiplyScalar(d));
+    SL.forEach((tri, i) => {
       const outer = new T.Group(), sl = new T.Group(); outer.add(sl);
-      const th0 = i * len + .006, tl = len - .012;
-      const base = new T.Mesh(new T.CylinderGeometry(R - .08, R - .08, .08, 10, 1, false, th0, tl), dough); base.position.y = .14; sl.add(base);
-      const sauce = new T.Mesh(new T.CylinderGeometry(R - .16, R - .16, .02, 10, 1, false, th0, tl), sauceM); sauce.position.y = .19; sl.add(sauce);
-      const cr = o.fromages ? R - .22 : R - .36;
-      const cheese = new T.Mesh(new T.CylinderGeometry(cr, cr, .03, 10, 1, false, th0, tl), cheeseMats[o.fromages ? Math.floor(i / 2) : 0]); cheese.position.y = .21; sl.add(cheese);
-      const tg = new T.TorusGeometry(R - .12, .11, 10, 10, tl); tg.rotateX(-Math.PI / 2);
-      const crust = new T.Mesh(tg, crustM); crust.rotation.y = th0 - Math.PI / 2; crust.position.y = .17; sl.add(crust);
-      const mid = th0 + tl / 2, dir = V(Math.sin(mid), 0, Math.cos(mid));
-      const put = (mesh, r, y) => { const a = th0 + .08 + rnd() * (tl - .16); mesh.position.set(Math.sin(a) * r, y, Math.cos(a) * r); mesh.rotation.y += rnd() * 3; sl.add(mesh); return mesh; };
-      if (o.fromages) c.part('cheese' + Math.floor(i / 2), cheese, [Math.sin(mid) * R * .55, .02, Math.cos(mid) * R * .55]);
-      else if (i === 2) c.part('cheese0', cheese, [Math.sin(mid) * R * .5, .02, Math.cos(mid) * R * .5]);
-      (o.top || []).forEach((t, ti) => {
-        if (t.k === 'basil' && i % 2 === 0) return;
-        for (let k = 0; k < t.n; k++) { const m = put(TOP[t.k](t), .3 + rnd() * (cr - .4), .24 + ti * .004);
-          if (t.part && i === 3 + (ti % 4) && k === 0) c.part(t.part, m, [0, .03, 0]); }
+      const base = slab(inset(tri, .03), .06, dough, .11); sl.add(base);
+      const sauceT = inset(tri, .2), sauce = slab(sauceT, .01, sauceM, .18); sl.add(sauce);
+      const cheeseT = inset(tri, o.fromages ? .2 : .3), cheese = slab(cheeseT, .015, cheeseMats[o.fromages ? i : 0], .2); sl.add(cheese);
+      OUTER[i].forEach(([p, q]) => {
+        const p1 = toCen(p, .14), q1 = toCen(q, .14);
+        const crust = new T.Mesh(new T.TubeGeometry(new T.LineCurve3(V(p1.x, .19, p1.y), V(q1.x, .19, q1.y)), 8, .11, 12), crustM); sl.add(crust);
+        const knob = new T.Mesh(new T.SphereGeometry(.11, 16, 12), crustM); knob.position.set(p1.x, .19, p1.y); sl.add(knob);
+        if (i === 1) c.part('crust', crust, [(p1.x + q1.x) / 2, .1, (p1.y + q1.y) / 2]);
       });
-      if (i === 7) c.part('sauce', sauce, [Math.sin(mid) * (R - .25), .01, Math.cos(mid) * (R - .25)]);
-      if (i === 3) c.part('crust', crust, [R - .12, .1, 0]);
-      c.add(outer, { delay: .15 + i * .07, type: 'drop' });
-      if (i === 0) {
-        c.part('slice', sl, [Math.sin(mid) * R * .7, .3, Math.cos(mid) * R * .7]);
-        let t = 0; // the "pulled" slice slides out once the pizza is built
+      const cc = cen(tri);
+      if (o.fromages) c.part('cheese' + i, cheese, [cc.x, .04, cc.y]);
+      else if (i === 1) c.part('cheese0', cheese, [cc.x, .04, cc.y]);
+      if (i === 2) { const s0 = mid(sauceT[0], sauceT[1]), s1 = mid(cheeseT[0], cheeseT[1]), sp = mid(s0, s1); c.part('sauce', sauce, [sp.x, .03, sp.y]); }
+      (o.top || []).forEach((t, ti) => {
+        for (let k = 0; k < t.n * 2; k++) { const p = inTri(inset(tri, .38)), m = TOP[t.k](t); m.position.set(p.x, .235 + ti * .004, p.y); m.rotation.y += rnd() * 3; sl.add(m);
+          if (t.part && i === (ti + 1) % 4 && k === 0) c.part(t.part, m, [0, .03, 0]); }
+      });
+      c.add(outer, { delay: .15 + i * .14, type: 'drop' });
+      if (i === 1) {
+        c.part('slice', sl, [cc.x, .3, cc.y]);
+        const dir = V(cc.x, 0, cc.y).normalize();
+        let t = 0; // the "pulled" corner slides out once the pizza is built
         c.updaters.push((dt, buildT) => { if (buildT < 1.6) return; t += dt;
-          const e = easeInOut(clamp(t / 1.2, 0, 1)); sl.position.copy(dir).multiplyScalar(e * .45); sl.position.y = e * .12 + Math.sin(t * 1.5) * .015 * e; sl.rotation.x = -e * .05; });
+          const e = easeInOut(clamp(t / 1.2, 0, 1)); sl.position.copy(dir).multiplyScalar(e * .4); sl.position.y = e * .12 + Math.sin(t * 1.5) * .015 * e; sl.rotation.x = -e * .04; });
       }
-    }
+    });
   },
 
   shot(c, o) {
@@ -1401,7 +1417,7 @@ function show(item) {
   const narrow = stage.clientWidth < 600;
   const fit = Math.min(vf * (narrow ? .62 : .72), hf * (narrow ? .6 : .5));
   const dist = sphere.radius / Math.sin(fit / 2);
-  const elev = ['cocktail', 'shots', 'layeredShot', 'shot', 'bottle', 'cup', 'can', 'tower'].includes(item.model) ? (item.model === 'cup' ? .5 : .16) : .62;
+  const elev = ['cocktail', 'shots', 'layeredShot', 'shot', 'bottle', 'cup', 'can', 'tower'].includes(item.model) ? (item.model === 'cup' ? .5 : .16) : item.model === 'pizza' ? .85 : .62;
   camGoal.look.set(sphere.center.x, sphere.center.y - sphere.radius * (narrow ? .18 : .08), sphere.center.z);
   camGoal.pos.set(camGoal.look.x, camGoal.look.y + Math.sin(elev) * dist, camGoal.look.z + Math.cos(elev) * dist);
   const sz = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 1.25;
